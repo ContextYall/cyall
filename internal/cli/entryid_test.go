@@ -35,6 +35,14 @@ func TestEntryIDs(t *testing.T) {
 		}
 	}
 
+	// Completion offers keys, but none once --id is given.
+	if r := h.run("__complete", "get", ""); !strings.Contains(r.out, "security/zap") {
+		t.Fatalf("complete get = %+v", r)
+	}
+	if r := h.run("__complete", "get", "--id", id, ""); strings.Contains(r.out, "security/zap") {
+		t.Fatalf("complete get --id = %+v", r)
+	}
+
 	// ls: in --json and the table, and not in piped output.
 	if r := h.run("ls", "security/", "--json"); !strings.Contains(r.out, `"id":"`+id+`"`) {
 		t.Fatalf("ls --json = %q", r.out)

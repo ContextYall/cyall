@@ -397,6 +397,10 @@ func completeKeys(a *App) func(*cobra.Command, []string, string) ([]string, cobr
 		if cmd.Name() != "rm" && len(args) > 0 {
 			return nil, cobra.ShellCompDirectiveDefault
 		}
+		// get --id takes no key.
+		if f := cmd.Flags().Lookup("id"); f != nil && f.Changed {
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		}
 		c, _, err := a.client()
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
