@@ -4,6 +4,8 @@ Join the waitlist for the ContextY'all beta. You don't need an account or an API
 
 <!-- usage waitlist -->
 
+`waitlist` needs a version of `cyall` newer than 0.1.0. Until that's out, you can join at [contextyall.dev](https://contextyall.dev).
+
 ## Examples
 
 ```console
