@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -16,9 +17,9 @@ import (
 
 func newGetCmd(a *App) *cobra.Command {
 	var meta, raw bool
-	var outFile string
+	var id, outFile string
 	cmd := &cobra.Command{
-		Use:   "get <key>",
+		Use:   "get <key> | --id <id>",
 		Short: "Print an entry",
 		Long: `Print an entry's body.
 
@@ -26,18 +27,37 @@ Piped or written with -o, the body is the exact stored bytes. On a terminal,
 JSON is pretty-printed, a final newline is added if the body lacks one, and
 control characters that could take over the terminal (escape sequences) are
 shown as ^[ and the like instead. --raw prints the exact bytes on a terminal
-too. --meta (or --json) prints a JSON envelope with the version, ETag, content type
-and timestamps instead.`,
+too. --meta (or --json) prints a JSON envelope with the ID, key, version, ETag,
+content type and timestamps instead.
+
+--id reads an entry by its public ID instead of its key. Every entry has one:
+16 random letters and digits that say nothing about the entry, so you can
+mention it in public where the key would give something away. Reading by ID
+still needs a key for the project. The server must be ContextY'all 1.5.0 or
+later.`,
 		Example: `  cyall get prs/42
   cyall get prs/42 --meta
   cyall get roadmap -o roadmap.md
   cyall get config | jq .owner
-  cyall get banner --raw`,
-		Args:              rangeArgs(1, 1, "entry key"),
+  cyall get banner --raw
+  cyall get --id k3VbT9xQe7LmZ2Rd`,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if !cmd.Flags().Changed("id") {
+				return rangeArgs(1, 1, "entry key")(cmd, args)
+			}
+			if len(args) > 0 {
+				return argsErr(cmd, "give an entry key or --id, not both")
+			}
+			return nil
+		},
 		ValidArgsFunction: completeKeys(a),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			key := args[0]
-			if err := checkKey(key); err != nil {
+			byID := cmd.Flags().Changed("id")
+			if byID {
+				if err := checkID(id); err != nil {
+					return err
+				}
+			} else if err := checkKey(args[0]); err != nil {
 				return err
 			}
 			c, _, err := a.client()
@@ -46,9 +66,13 @@ and timestamps instead.`,
 			}
 			ctx, cancel := a.ctx()
 			defer cancel()
-			e, err := c.Get(ctx, key)
-			if err != nil {
-				return apiErr(err, key)
+			var e *api.Entry
+			if byID {
+				if e, err = c.GetByID(ctx, id); err != nil {
+					return byIDErr(apiErr(err, "entry "+id), id)
+				}
+			} else if e, err = c.Get(ctx, args[0]); err != nil {
+				return apiErr(err, args[0])
 			}
 			if meta || a.jsonOut {
 				doc := []byte(e.Raw)
@@ -79,10 +103,21 @@ and timestamps instead.`,
 			return err
 		},
 	}
+	cmd.Flags().StringVar(&id, "id", "", "read the entry with this public ID instead of a key")
 	cmd.Flags().BoolVar(&meta, "meta", false, "print the metadata envelope as JSON")
 	cmd.Flags().BoolVar(&raw, "raw", false, "on a terminal, print the exact bytes, control characters included")
 	cmd.Flags().StringVarP(&outFile, "output", "o", "", "write to this file instead of stdout")
 	return cmd
+}
+
+// byIDErr rewords a 404 for a read by ID: a server from before entry IDs
+// answers it too, since it doesn't know the request.
+func byIDErr(err error, id string) error {
+	var x *ExitError
+	if errors.As(err, &x) && x.API != nil && x.API.Code == "not_found" {
+		x.Msg = fmt.Sprintf("no entry with ID %s (or it's in another project, or the server is older than ContextY'all 1.5.0)", id)
+	}
+	return err
 }
 
 func writeOut(a *App, path string, data []byte) error {
@@ -331,13 +366,23 @@ unless --max caps the count.`,
 				return nil
 			}
 			tw := tabwriter.NewWriter(a.Out, 0, 0, 2, ' ', 0)
-			fmt.Fprintln(tw, "KEY\tTYPE\tSIZE\tVERSION\tUPDATED")
+			// Servers older than 1.5.0 send no IDs; leave the column out then.
+			ids := slices.ContainsFunc(entries, func(e api.Meta) bool { return e.ID != "" })
+			head := "KEY\tTYPE\tSIZE\tVERSION\tUPDATED"
+			if ids {
+				head += "\tID"
+			}
+			fmt.Fprintln(tw, head)
 			for _, e := range entries {
 				size := ""
 				if e.Size != nil {
 					size = humanSize(*e.Size)
 				}
-				fmt.Fprintf(tw, "%s\t%s\t%s\tv%d\t%s\n", safeLine(e.Key), safeLine(e.ContentType), size, e.Version, ago(e.UpdatedAt))
+				fmt.Fprintf(tw, "%s\t%s\t%s\tv%d\t%s", safeLine(e.Key), safeLine(e.ContentType), size, e.Version, ago(e.UpdatedAt))
+				if ids {
+					fmt.Fprintf(tw, "\t%s", safeLine(e.ID))
+				}
+				fmt.Fprintln(tw)
 			}
 			return tw.Flush()
 		},
@@ -351,6 +396,10 @@ func completeKeys(a *App) func(*cobra.Command, []string, string) ([]string, cobr
 	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		if cmd.Name() != "rm" && len(args) > 0 {
 			return nil, cobra.ShellCompDirectiveDefault
+		}
+		// get --id takes no key.
+		if f := cmd.Flags().Lookup("id"); f != nil && f.Changed {
+			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
 		c, _, err := a.client()
 		if err != nil {

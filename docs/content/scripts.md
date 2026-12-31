@@ -45,7 +45,7 @@ Add `--json` to get a single JSON document on stdout: either the result, or an e
 
 ```console
 $ cyall ls notes/ --json | cat
-{"entries":[{"key":"notes/hello","contentType":"text/plain","version":1,"etag":"\"812-v1\"","createdAt":"2026-01-15T09:30:00Z","updatedAt":"2026-01-15T09:30:00Z","size":16}]}
+{"entries":[{"id":"k3VbT9xQe7LmZ2Rd","key":"notes/hello","contentType":"text/plain","version":1,"etag":"\"812-v1\"","createdAt":"2026-01-15T09:30:00Z","updatedAt":"2026-01-15T09:30:00Z","size":16}]}
 $ cyall get notes/missing --json 2>/dev/null
 {"error":"not_found","exitCode":3,"message":"notes/missing not found (or the key belongs to another project)","status":404}
 ```

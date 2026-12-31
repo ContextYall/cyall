@@ -9,6 +9,7 @@ Each write adds 1 to an entry's version and gives it a new ETag, a short label f
 ```console
 $ cyall get roadmap --meta
 {
+  "id": "k3VbT9xQe7LmZ2Rd",
   "key": "roadmap",
   "contentType": "text/markdown",
   "version": 3,

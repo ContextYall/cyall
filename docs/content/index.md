@@ -34,9 +34,11 @@ Created notes/hello (v1)
 $ cyall get notes/hello
 Hello from cyall
 $ cyall ls notes/
-KEY          TYPE        SIZE  VERSION  UPDATED
-notes/hello  text/plain  16 B  v1       just now
+KEY          TYPE        SIZE  VERSION  UPDATED   ID
+notes/hello  text/plain  16 B  v1       just now  k3VbT9xQe7LmZ2Rd
 ```
+
+The [`ID` column](ls.md#what-it-prints) needs `cyall` newer than 0.1.0.
 
 Use slashes to group entries, then list a group by its prefix. To change an entry in your own editor, run `cyall edit notes/hello`.
 

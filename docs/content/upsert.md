@@ -61,7 +61,7 @@ With `--json`, `upsert` prints the entry's metadata and `inserted`, which is `tr
 
 ```console
 $ cyall upsert contacts ada.json --match email --json | cat
-{"key":"contacts","contentType":"application/json","version":3,"etag":"\"812-v3\"","createdAt":"2026-01-15T09:30:00Z","updatedAt":"2026-01-15T09:42:00Z","inserted":false}
+{"id":"k3VbT9xQe7LmZ2Rd","key":"contacts","contentType":"application/json","version":3,"etag":"\"812-v3\"","createdAt":"2026-01-15T09:30:00Z","updatedAt":"2026-01-15T09:42:00Z","inserted":false}
 ```
 
 ## When it's refused

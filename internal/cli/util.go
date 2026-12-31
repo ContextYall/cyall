@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -78,6 +79,17 @@ func checkKey(key string) error {
 		if seg == "." || seg == ".." {
 			return usageErr(fmt.Sprintf("entry key %q has a %q segment, which cyall can't send safely", key, seg))
 		}
+	}
+	return nil
+}
+
+// entryID is the form of an entry's public ID.
+var entryID = regexp.MustCompile(`^[A-Za-z0-9]{16}$`)
+
+// checkID catches a mistyped ID, or a key given as one, before a request.
+func checkID(id string) error {
+	if !entryID.MatchString(id) {
+		return usageErr(fmt.Sprintf("%q isn't an entry ID: IDs are 16 letters and digits. To read by key, leave out --id", id))
 	}
 	return nil
 }
