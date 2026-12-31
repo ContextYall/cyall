@@ -77,9 +77,10 @@ func TestGetLink(t *testing.T) {
 	if strings.Contains(r.errOut, "login") {
 		t.Errorf("a link for another server suggests logging in: %s", r.errOut)
 	}
-	// CYALL_KEY goes to whichever server --profile picks, so it has to be unset first.
-	if !strings.Contains(r.errOut, "with CYALL_KEY unset") {
-		t.Errorf("a link for another server doesn't mention CYALL_KEY: %s", r.errOut)
+	// CYALL_KEY goes to whichever server --profile picks, and the others override
+	// the profile's own server and project, so they all have to go first.
+	if !strings.Contains(r.errOut, "without --host and with CYALL_KEY, CYALL_HOST and CYALL_PROJECT unset") {
+		t.Errorf("a link for another server doesn't say what overrides --profile: %s", r.errOut)
 	}
 	if r := h.run("get", h.srv.URL+"/"+id); r.code != 0 || count.n != 1 {
 		t.Errorf("get link: %+v after %d requests", r, count.n)

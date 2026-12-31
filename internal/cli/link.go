@@ -50,11 +50,13 @@ func parseLink(s string) (*entryLink, error) {
 // The message mustn't suggest logging in there: anyone may have written the
 // link, and following that advice would hand its server an API key. Nor may
 // --profile carry CYALL_KEY there: it's used ahead of a profile's own key.
+// --host, CYALL_HOST and CYALL_PROJECT override the profile too, so with one
+// left in place the same error, or a read of the wrong project, comes back.
 func (l *entryLink) checkHost(host string) error {
 	if canonicalHost(host) == l.host {
 		return nil
 	}
-	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile, with CYALL_KEY unset; don't give a key to a server only because a link names it", l.host, canonicalHost(host)))
+	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile, without --host and with CYALL_KEY, CYALL_HOST and CYALL_PROJECT unset; don't give a key to a server only because a link names it", l.host, canonicalHost(host)))
 }
 
 // canonicalHost puts a server address in one form for comparing: lower-case
