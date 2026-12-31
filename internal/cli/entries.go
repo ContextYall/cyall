@@ -19,7 +19,7 @@ func newGetCmd(a *App) *cobra.Command {
 	var meta, raw bool
 	var id, outFile string
 	cmd := &cobra.Command{
-		Use:   "get <key> | --id <id>",
+		Use:   "get <key> | <link> | --id <id>",
 		Short: "Print an entry",
 		Long: `Print an entry's body.
 
@@ -34,13 +34,19 @@ content type and timestamps instead.
 16 random letters and digits that say nothing about the entry, so you can
 mention it in public where the key would give something away. Reading by ID
 still needs a key for the project. The server must be ContextY'all 1.5.0 or
-later.`,
+later.
+
+A link to an entry, as found in a code comment, works in place of the key. It
+is the server's address and the entry's ID. cyall.dev is short for
+contextyall.dev. The link only names the entry: it must be for the server
+you're logged in to, and your API key is never sent anywhere else.`,
 		Example: `  cyall get prs/42
   cyall get prs/42 --meta
   cyall get roadmap -o roadmap.md
   cyall get config | jq .owner
   cyall get banner --raw
-  cyall get --id k3VbT9xQe7LmZ2Rd`,
+  cyall get --id k3VbT9xQe7LmZ2Rd
+  cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("id") {
 				return rangeArgs(1, 1, "entry key")(cmd, args)
@@ -53,7 +59,14 @@ later.`,
 		ValidArgsFunction: completeKeys(a),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			byID := cmd.Flags().Changed("id")
-			if byID {
+			var link *entryLink
+			if !byID && isLink(args[0]) {
+				var err error
+				if link, err = parseLink(args[0]); err != nil {
+					return err
+				}
+				byID, id = true, link.id
+			} else if byID {
 				if err := checkID(id); err != nil {
 					return err
 				}
@@ -63,6 +76,11 @@ later.`,
 			c, _, err := a.client()
 			if err != nil {
 				return err
+			}
+			if link != nil {
+				if err := link.checkHost(c.Host); err != nil {
+					return err
+				}
 			}
 			ctx, cancel := a.ctx()
 			defer cancel()
