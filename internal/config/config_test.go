@@ -89,6 +89,24 @@ func TestRedactKeys(t *testing.T) {
 	}
 }
 
+func TestHasKey(t *testing.T) {
+	key := "cyall_Ab12Cd34Ef56Gh78_123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghij"
+	for in, want := range map[string]bool{
+		key:                      true,
+		"my key is " + key + ".": true,
+		strings.ToLower(key):     true,
+		key[:40]:                 true,
+		"cyall_q7Rk-2ZtLmX0vB_nY4sHdW9cJf6PgTaE1uKiQo3SxMb": true,
+		"Set CYALL_KEY and CYALL_CONFIG_DIR in CI":          false,
+		"cyall_beta@example.com":                            false,
+		KeyPrefix(key):                                      false,
+	} {
+		if got := HasKey(in); got != want {
+			t.Errorf("%s: got %v", in, got)
+		}
+	}
+}
+
 func TestResolvePrecedence(t *testing.T) {
 	t.Setenv("CYALL_CONFIG_DIR", t.TempDir())
 	for _, v := range []string{"CYALL_PROFILE", "CYALL_HOST", "CYALL_PROJECT", "CYALL_KEY"} {

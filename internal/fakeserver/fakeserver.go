@@ -50,6 +50,12 @@ type Server struct {
 	// BeforePut, when set, runs before each PUT is applied (to simulate a
 	// concurrent writer).
 	BeforePut func()
+	// Signups are the people who joined the waitlist, by email.
+	Signups map[string]Signup
+	// WaitlistError, when set, is the error code every signup gets.
+	WaitlistError string
+	// WaitlistRetryAfter is the Retry-After sent with rate_limited, in seconds.
+	WaitlistRetryAfter int
 }
 
 // New starts a fake server with the given keys.
@@ -174,6 +180,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"id": k.ID, "project": k.Project, "kind": k.Kind, "scopes": k.Scopes, "label": k.Label})
+		return
+	}
+	if r.URL.Path == "/v1/waitlist" && r.Method == http.MethodPost {
+		s.waitlist(w, r)
 		return
 	}
 	m := projectPath.FindStringSubmatch(r.URL.EscapedPath())
