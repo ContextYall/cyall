@@ -66,7 +66,7 @@ cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
 
 `https://cyall.dev/<id>` and `https://contextyall.dev/<id>` are the same link. For another ContextY'all server, use its own address.
 
-`cyall` only takes the ID from the link. It never contacts the link's address, and your API key goes to the server you're logged in to and nowhere else. If the link is for a different server, `get` stops with exit code 2 and sends nothing.
+`cyall` only takes the ID from the link. A link can't change which server `cyall` uses: requests and your API key go to the one you're logged in to and nowhere else. If the link is for a different server, `get` stops with exit code 2 and sends nothing.
 
 In a public repository, the words around the link are public too. Say when to read the entry, not what's in it.
 

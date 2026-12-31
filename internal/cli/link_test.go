@@ -94,6 +94,19 @@ func TestGetLinkWithoutKey(t *testing.T) {
 	}
 }
 
+// Neither a key pasted into a link nor a password in the server's address is shown.
+func TestGetLinkHidesSecrets(t *testing.T) {
+	h := newHarness(t)
+	r := h.run("get", "https://"+rwKey+"/AAAAAAAAAAAAAAAA", "--host", h.srv.URL)
+	if r.code != ExitUsage || strings.Contains(strings.ToLower(r.errOut), strings.ToLower(rwKey)) {
+		t.Errorf("key as host: %+v", r)
+	}
+	r = h.run("get", "https://example.com/AAAAAAAAAAAAAAAA", "--host", "https://me:hunter2@ctx.example.com")
+	if r.code != ExitUsage || strings.Contains(r.errOut, "hunter2") {
+		t.Errorf("password in host: %+v", r)
+	}
+}
+
 type countingTransport struct{ n int }
 
 func (c *countingTransport) RoundTrip(r *http.Request) (*http.Response, error) {

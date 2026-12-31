@@ -13,7 +13,7 @@ const shortHost = "https://cyall.dev"
 
 // entryLink is a link to an entry: a server's address and an entry's public
 // ID. It only says which entry to read. Links come from code and comments
-// anyone may have written, so nothing is ever sent to the address in one.
+// anyone may have written, so one can't change which server a command uses.
 type entryLink struct {
 	host string
 	id   string
@@ -29,7 +29,7 @@ func isLink(s string) bool {
 func parseLink(s string) (*entryLink, error) {
 	bad := usageErr(fmt.Sprintf("%q isn't a link to an entry: those look like %s/k3VbT9xQe7LmZ2Rd", s, shortHost))
 	u, err := url.Parse(s)
-	if err != nil || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+	if err != nil || u.User != nil || config.HasKeyText(u.Host) || u.RawQuery != "" || u.Fragment != "" {
 		return nil, bad
 	}
 	path := strings.TrimSuffix(u.EscapedPath(), "/")
@@ -52,7 +52,7 @@ func (l *entryLink) checkHost(host string) error {
 	if canonicalHost(host) == l.host {
 		return nil
 	}
-	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile; don't give a key to a server only because a link names it", l.host, host))
+	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile; don't give a key to a server only because a link names it", l.host, canonicalHost(host)))
 }
 
 // canonicalHost puts a server address in one form for comparing: lower-case
