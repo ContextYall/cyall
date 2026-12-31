@@ -69,8 +69,13 @@ func TestGetLink(t *testing.T) {
 	// A link for another server sends nothing, there or here.
 	count := &countingTransport{}
 	h.http = &http.Client{Transport: count}
-	if h.run("get", "https://example.com/"+id); count.n != 0 {
-		t.Errorf("a link for another server made %d requests", count.n)
+	r := h.run("get", "https://example.com/"+id)
+	if r.code != ExitUsage || count.n != 0 {
+		t.Errorf("a link for another server: %+v after %d requests", r, count.n)
+	}
+	// Nor does the message send the reader there with a key.
+	if strings.Contains(r.errOut, "login") {
+		t.Errorf("a link for another server suggests logging in: %s", r.errOut)
 	}
 	if r := h.run("get", h.srv.URL+"/"+id); r.code != 0 || count.n != 1 {
 		t.Errorf("get link: %+v after %d requests", r, count.n)

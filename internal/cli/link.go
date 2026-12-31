@@ -46,11 +46,13 @@ func parseLink(s string) (*entryLink, error) {
 
 // checkHost refuses a link to another server than the one in use. Looking its
 // ID up here would only say "not found", which hides the real problem.
+// The message mustn't suggest logging in there: anyone may have written the
+// link, and following that advice would hand its server an API key.
 func (l *entryLink) checkHost(host string) error {
 	if canonicalHost(host) == l.host {
 		return nil
 	}
-	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: pick a profile for that server with --profile, or run cyall login", l.host, host))
+	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile; don't give a key to a server only because a link names it", l.host, host))
 }
 
 // canonicalHost puts a server address in one form for comparing: lower-case
