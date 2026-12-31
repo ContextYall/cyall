@@ -57,6 +57,10 @@ func (s *Server) waitlist(w http.ResponseWriter, r *http.Request) {
 		errJSON(w, http.StatusBadRequest, "invalid_signup", "fields", bad)
 		return
 	}
+	// Like the real server, keep the start of a long note and say nothing.
+	if note := []rune(strings.TrimSpace(in.Note)); len(note) > 500 {
+		in.Note = string(note[:500])
+	}
 	if s.Signups == nil {
 		s.Signups = map[string]Signup{}
 	}

@@ -30,6 +30,7 @@ cyall waitlist --first-name Ada --last-name Lovelace --email ada@example.com
 ## Details
 
 - Names can have letters in any script, accents included, with spaces, hyphens, apostrophes and periods. If the server refuses an answer, `cyall` says why and asks for that one again.
+- The answer to the optional question, or `--note`, can be up to 500 characters. `cyall` asks again for a longer one, or refuses it if it came from the flag.
 - Joining again with the same email address updates your details. The answer is the same either way.
 - You join at `https://contextyall.dev`, whatever [profile](profiles.md) you use, unless `--host` or `CYALL_HOST` names another server. No API key is sent.
 - Without a terminal to ask on, `--first-name`, `--last-name` and `--email` are required.

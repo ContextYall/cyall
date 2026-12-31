@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/DrewAPicture/cyall-cli/internal/api"
 	"github.com/DrewAPicture/cyall-cli/internal/config"
@@ -13,6 +14,10 @@ import (
 
 // waitlistSource tells the server which signups came from cyall.
 const waitlistSource = "cyall-cli"
+
+// maxNote is how many characters of a note the server keeps. It drops the rest
+// without saying so, so cyall refuses a longer one.
+const maxNote = 500
 
 // signupField is one answer the waitlist needs: its name in the API, the flag
 // that gives it, and what to call it.
@@ -52,6 +57,10 @@ updates your details.`,
 				return usageErr(err.Error())
 			}
 
+			s.Note = strings.TrimSpace(s.Note)
+			if problem := noteProblem(s.Note); problem != "" {
+				return usageErr("--note: " + problem)
+			}
 			fields := []signupField{
 				{"firstName", "--first-name", "First name", &s.FirstName},
 				{"lastName", "--last-name", "Last name", &s.LastName},
@@ -73,7 +82,7 @@ updates your details.`,
 				return argsErr(cmd, "no terminal to ask for your details: pass "+strings.Join(missing, ", "))
 			}
 			if a.Interactive() && !cmd.Flags().Changed("note") {
-				if s.Note, err = a.prompt("What do you want to use ContextY'all for? (optional, press Enter to skip)", ""); err != nil {
+				if s.Note, err = a.askNote(); err != nil {
 					return err
 				}
 			}
@@ -151,6 +160,36 @@ func (a *App) askSignup(f signupField) error {
 		}
 	}
 	return usageErr(fmt.Sprintf("no %s was entered", strings.ToLower(f.label)))
+}
+
+// askNote asks the optional question, again if the answer is too long.
+func (a *App) askNote() (string, error) {
+	const tries = 3
+	for i := 1; ; i++ {
+		v, err := a.prompt("What do you want to use ContextY'all for? (optional, press Enter to skip)", "")
+		if err != nil {
+			return "", err
+		}
+		problem := noteProblem(v)
+		if problem == "" {
+			return v, nil
+		}
+		if i == tries {
+			return "", usageErr("--note: " + problem)
+		}
+		// Not infof: --quiet must not hide why it's asking again.
+		fmt.Fprintln(a.Err, problem)
+	}
+}
+
+// noteProblem says what's wrong with a note, or "" if it fits. The server
+// counts a Windows line ending as one character.
+func noteProblem(note string) string {
+	n := utf8.RuneCountInString(strings.ReplaceAll(note, "\r\n", "\n"))
+	if n <= maxNote {
+		return ""
+	}
+	return fmt.Sprintf("Use up to %d characters. That was %d.", maxNote, n)
 }
 
 // waitlistErr is apiErr with the waitlist's own refusals put in plain words.

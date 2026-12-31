@@ -89,6 +89,31 @@ func TestWaitlistPrompts(t *testing.T) {
 	}
 }
 
+// The server cuts a long note without saying so, so cyall must not send one.
+func TestWaitlistLongNote(t *testing.T) {
+	h := newHarness(t)
+	fits, long := strings.Repeat("é", 500), strings.Repeat("é", 501)
+	r := h.waitlist(append(ada, "--note", long)...)
+	if r.code != ExitUsage || !strings.Contains(r.errOut, "--note: Use up to 500 characters. That was 501.") || len(h.srv.Signups) != 0 {
+		t.Errorf("flag: code %d, err %q", r.code, r.errOut)
+	}
+	r = h.waitlist(append(ada, "--note", " "+fits+"\n")...)
+	if r.code != 0 || h.srv.Signups["ada@example.com"].Note != fits {
+		t.Errorf("500 characters: code %d, err %q", r.code, r.errOut)
+	}
+
+	h.tty = true
+	h.stdin = long + "\nRoadmaps\n"
+	r = h.waitlist(ada...)
+	if r.code != 0 || !strings.Contains(r.errOut, "Use up to 500 characters") || h.srv.Signups["ada@example.com"].Note != "Roadmaps" {
+		t.Errorf("asked again: code %d, err %q", r.code, r.errOut)
+	}
+	h.stdin = strings.Repeat(long+"\n", 3)
+	if r = h.waitlist(ada...); r.code != ExitUsage || strings.Count(r.errOut, "What do you want") != 3 {
+		t.Errorf("gave up wrong: code %d, err %q", r.code, r.errOut)
+	}
+}
+
 func TestWaitlistRefusals(t *testing.T) {
 	h := newHarness(t)
 	for code, want := range map[string]struct {
