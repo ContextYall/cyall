@@ -70,4 +70,4 @@ cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
 
 In a public repository, the words around the link are public too. Say when to read the entry, not what's in it.
 
-Links need `cyall` newer than 0.2.0.
+Links need `cyall` newer than 0.2.0 and a ContextY'all server 1.5.0 or later.

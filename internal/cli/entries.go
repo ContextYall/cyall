@@ -59,11 +59,20 @@ you're logged in to, and your API key is never sent anywhere else.`,
 		ValidArgsFunction: completeKeys(a),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			byID := cmd.Flags().Changed("id")
-			var link *entryLink
 			if !byID && isLink(args[0]) {
-				var err error
-				if link, err = parseLink(args[0]); err != nil {
+				link, err := parseLink(args[0])
+				if err != nil {
 					return err
+				}
+				// Before asking for a key, so the answer is the same without one.
+				r, _, err := a.resolve(false)
+				if err != nil {
+					return err
+				}
+				if r.Host != "" {
+					if err := link.checkHost(r.Host); err != nil {
+						return err
+					}
 				}
 				byID, id = true, link.id
 			} else if byID {
@@ -76,11 +85,6 @@ you're logged in to, and your API key is never sent anywhere else.`,
 			c, _, err := a.client()
 			if err != nil {
 				return err
-			}
-			if link != nil {
-				if err := link.checkHost(c.Host); err != nil {
-					return err
-				}
 			}
 			ctx, cancel := a.ctx()
 			defer cancel()

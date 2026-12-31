@@ -82,6 +82,18 @@ func TestGetLink(t *testing.T) {
 	}
 }
 
+// A link for another server is bad input whether or not a key is set.
+func TestGetLinkWithoutKey(t *testing.T) {
+	h := newHarness(t)
+	const link = "https://example.com/AAAAAAAAAAAAAAAA"
+	if r := h.run("get", link, "--host", h.srv.URL, "--project", "my-app"); r.code != ExitUsage || !strings.Contains(r.errOut, "the link is for https://example.com") {
+		t.Errorf("no key: %+v", r)
+	}
+	if r := h.run("get", link); r.code != ExitAuth || !strings.Contains(r.errOut, "not logged in") {
+		t.Errorf("not logged in: %+v", r)
+	}
+}
+
 type countingTransport struct{ n int }
 
 func (c *countingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
