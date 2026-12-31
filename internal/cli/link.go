@@ -27,9 +27,10 @@ func isLink(s string) bool {
 }
 
 func parseLink(s string) (*entryLink, error) {
-	bad := usageErr(fmt.Sprintf("%q isn't a link to an entry: those look like %s/k3VbT9xQe7LmZ2Rd", s, shortHost))
+	// The message doesn't repeat the link, which may hold a password or a key.
+	bad := usageErr(fmt.Sprintf("that isn't a link to an entry: those look like %s/k3VbT9xQe7LmZ2Rd", shortHost))
 	u, err := url.Parse(s)
-	if err != nil || u.User != nil || config.HasKeyText(u.Host) || u.RawQuery != "" || u.Fragment != "" {
+	if err != nil || u.User != nil || config.HasKeyText(s) || u.RawQuery != "" || u.Fragment != "" {
 		return nil, bad
 	}
 	path := strings.TrimSuffix(u.EscapedPath(), "/")
@@ -47,12 +48,13 @@ func parseLink(s string) (*entryLink, error) {
 // checkHost refuses a link to another server than the one in use. Looking its
 // ID up here would only say "not found", which hides the real problem.
 // The message mustn't suggest logging in there: anyone may have written the
-// link, and following that advice would hand its server an API key.
+// link, and following that advice would hand its server an API key. Nor may
+// --profile carry CYALL_KEY there: it's used ahead of a profile's own key.
 func (l *entryLink) checkHost(host string) error {
 	if canonicalHost(host) == l.host {
 		return nil
 	}
-	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile; don't give a key to a server only because a link names it", l.host, canonicalHost(host)))
+	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile, with CYALL_KEY unset; don't give a key to a server only because a link names it", l.host, canonicalHost(host)))
 }
 
 // canonicalHost puts a server address in one form for comparing: lower-case

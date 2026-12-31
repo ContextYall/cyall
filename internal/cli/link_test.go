@@ -77,6 +77,10 @@ func TestGetLink(t *testing.T) {
 	if strings.Contains(r.errOut, "login") {
 		t.Errorf("a link for another server suggests logging in: %s", r.errOut)
 	}
+	// CYALL_KEY goes to whichever server --profile picks, so it has to be unset first.
+	if !strings.Contains(r.errOut, "with CYALL_KEY unset") {
+		t.Errorf("a link for another server doesn't mention CYALL_KEY: %s", r.errOut)
+	}
 	if r := h.run("get", h.srv.URL+"/"+id); r.code != 0 || count.n != 1 {
 		t.Errorf("get link: %+v after %d requests", r, count.n)
 	}
@@ -100,6 +104,18 @@ func TestGetLinkHidesSecrets(t *testing.T) {
 	r := h.run("get", "https://"+rwKey+"/AAAAAAAAAAAAAAAA", "--host", h.srv.URL)
 	if r.code != ExitUsage || strings.Contains(strings.ToLower(r.errOut), strings.ToLower(rwKey)) {
 		t.Errorf("key as host: %+v", r)
+	}
+	// Nor is a password or part of a key anywhere in the link.
+	for _, link := range []string{
+		"https://me:hunter2@example.com/AAAAAAAAAAAAAAAA",
+		"https://me:hunter2@%zz/AAAAAAAAAAAAAAAA",
+		"https://" + rwKey[:40] + "/AAAAAAAAAAAAAAAA",
+		"https://example.com/" + rwKey[:40] + "/AAAAAAAAAAAAAAAA",
+	} {
+		r := h.run("get", link, "--host", h.srv.URL, "--json")
+		if all := r.out + r.errOut; r.code != ExitUsage || strings.Contains(all, "hunter2") || strings.Contains(all, rwKey[:40]) {
+			t.Errorf("%s: %+v", link, r)
+		}
 	}
 	r = h.run("get", "https://example.com/AAAAAAAAAAAAAAAA", "--host", "https://me:hunter2@ctx.example.com")
 	if r.code != ExitUsage || strings.Contains(r.errOut, "hunter2") {
