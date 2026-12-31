@@ -46,17 +46,15 @@ func parseLink(s string) (*entryLink, error) {
 }
 
 // checkHost refuses a link to another server than the one in use. Looking its
-// ID up here would only say "not found", which hides the real problem.
-// The message mustn't suggest logging in there: anyone may have written the
-// link, and following that advice would hand its server an API key. Nor may
-// --profile carry CYALL_KEY there: it's used ahead of a profile's own key.
-// --host, CYALL_HOST and CYALL_PROJECT override the profile too, so with one
-// left in place the same error, or a read of the wrong project, comes back.
+// ID up here would only say "not found", which hides the real problem. The
+// message repeats nothing from the link, which may hold a secret, and doesn't
+// suggest switching to its server: anyone may have written the link, and
+// that could hand its server an API key.
 func (l *entryLink) checkHost(host string) error {
 	if canonicalHost(host) == l.host {
 		return nil
 	}
-	return usageErr(fmt.Sprintf("the link is for %s, but you're using %s: nothing was sent. If you already have a profile for that server, pick it with --profile, without --host and with CYALL_KEY, CYALL_HOST and CYALL_PROJECT unset; don't give a key to a server only because a link names it", l.host, canonicalHost(host)))
+	return usageErr(fmt.Sprintf("the link is for a different server than the one you're using, %s, so nothing was sent. cyall profile show says where that setting comes from", canonicalHost(host)))
 }
 
 // canonicalHost puts a server address in one form for comparing: lower-case

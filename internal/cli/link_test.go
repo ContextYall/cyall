@@ -59,7 +59,7 @@ func TestGetLink(t *testing.T) {
 		{[]string{"get", h.srv.URL + "/security/zap"}, ExitUsage, "isn't a link to an entry"},
 		{[]string{"get", h.srv.URL + "/" + id, "--id", id}, ExitUsage, "not both"},
 		// cyall.dev means contextyall.dev, which isn't the server in use.
-		{[]string{"get", "https://cyall.dev/" + id}, ExitUsage, "the link is for https://contextyall.dev, but you're using " + h.srv.URL},
+		{[]string{"get", "https://cyall.dev/" + id}, ExitUsage, "the link is for a different server than the one you're using, " + h.srv.URL},
 	} {
 		if r := h.run(c.args...); r.code != c.code || r.out != "" || !strings.Contains(r.errOut, c.msg) {
 			t.Errorf("%v: %+v", c.args, r)
@@ -74,13 +74,8 @@ func TestGetLink(t *testing.T) {
 		t.Errorf("a link for another server: %+v after %d requests", r, count.n)
 	}
 	// Nor does the message send the reader there with a key.
-	if strings.Contains(r.errOut, "login") {
-		t.Errorf("a link for another server suggests logging in: %s", r.errOut)
-	}
-	// CYALL_KEY goes to whichever server --profile picks, and the others override
-	// the profile's own server and project, so they all have to go first.
-	if !strings.Contains(r.errOut, "without --host and with CYALL_KEY, CYALL_HOST and CYALL_PROJECT unset") {
-		t.Errorf("a link for another server doesn't say what overrides --profile: %s", r.errOut)
+	if strings.Contains(r.errOut, "login") || strings.Contains(r.errOut, "example.com") {
+		t.Errorf("a link for another server names it or suggests logging in: %s", r.errOut)
 	}
 	if r := h.run("get", h.srv.URL+"/"+id); r.code != 0 || count.n != 1 {
 		t.Errorf("get link: %+v after %d requests", r, count.n)
@@ -91,7 +86,7 @@ func TestGetLink(t *testing.T) {
 func TestGetLinkWithoutKey(t *testing.T) {
 	h := newHarness(t)
 	const link = "https://example.com/AAAAAAAAAAAAAAAA"
-	if r := h.run("get", link, "--host", h.srv.URL, "--project", "my-app"); r.code != ExitUsage || !strings.Contains(r.errOut, "the link is for https://example.com") {
+	if r := h.run("get", link, "--host", h.srv.URL, "--project", "my-app"); r.code != ExitUsage || !strings.Contains(r.errOut, "the link is for a different server") {
 		t.Errorf("no key: %+v", r)
 	}
 	if r := h.run("get", link); r.code != ExitAuth || !strings.Contains(r.errOut, "not logged in") {
@@ -112,6 +107,7 @@ func TestGetLinkHidesSecrets(t *testing.T) {
 		"https://me:hunter2@%zz/AAAAAAAAAAAAAAAA",
 		"https://" + rwKey[:40] + "/AAAAAAAAAAAAAAAA",
 		"https://example.com/" + rwKey[:40] + "/AAAAAAAAAAAAAAAA",
+		"https://example.com/hunter2/AAAAAAAAAAAAAAAA",
 	} {
 		r := h.run("get", link, "--host", h.srv.URL, "--json")
 		if all := r.out + r.errOut; r.code != ExitUsage || strings.Contains(all, "hunter2") || strings.Contains(all, rwKey[:40]) {
