@@ -45,6 +45,7 @@ type Server struct {
 	nextID   int
 	NoWhoami bool // behave like a server from before /v1/whoami
 	NoUpsert bool // behave like a server from before PATCH
+	NoIDs    bool // behave like a server from before public entry IDs
 	MaxBytes int
 	// BeforePut, when set, runs before each PUT is applied (to simulate a
 	// concurrent writer).
@@ -94,14 +95,31 @@ func (s *Server) store(project, key, ctype, value string) *entry {
 
 func etag(e *entry) string { return fmt.Sprintf(`"%d-v%d"`, e.id, e.version) }
 
-func meta(e *entry) map[string]any {
-	return map[string]any{"key": e.key, "contentType": e.ctype, "version": e.version, "etag": etag(e), "createdAt": e.created, "updatedAt": e.up}
+// publicID is the entry's public ID: random on the real server, and here
+// made from the row number so tests can predict it.
+func publicID(e *entry) string { return fmt.Sprintf("Entry%011d", e.id) }
+
+func (s *Server) meta(e *entry) map[string]any {
+	m := map[string]any{"key": e.key, "contentType": e.ctype, "version": e.version, "etag": etag(e), "createdAt": e.created, "updatedAt": e.up}
+	if !s.NoIDs {
+		m["id"] = publicID(e)
+	}
+	return m
+}
+
+// setHeaders sets the headers that describe an entry.
+func (s *Server) setHeaders(w http.ResponseWriter, e *entry) {
+	w.Header().Set("ETag", etag(e))
+	if !s.NoIDs {
+		w.Header().Set("X-Entry-Id", publicID(e))
+	}
 }
 
 func isJSON(t string) bool { return t == "application/json" || strings.HasSuffix(t, "+json") }
 
 var (
 	projectPath = regexp.MustCompile(`^/v1/projects/([^/]+)/entries(?:/(.+))?$`)
+	byIDPath    = regexp.MustCompile(`^/v1/projects/([^/]+)/entries-by-id/([^/]+)$`)
 	tagRe       = regexp.MustCompile(`^\s*(?:W/)?"(\d+)-v(\d+)"\s*$`)
 )
 
@@ -159,6 +177,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m := projectPath.FindStringSubmatch(r.URL.EscapedPath())
+	byID := false
+	if m == nil && r.Method == http.MethodGet && !s.NoIDs {
+		m = byIDPath.FindStringSubmatch(r.URL.EscapedPath())
+		byID = m != nil
+	}
 	if m == nil {
 		errJSON(w, 404, "not_found")
 		return
@@ -193,6 +216,16 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.list(w, r, entries)
 		return
 	}
+	if byID {
+		for _, e := range entries {
+			if publicID(e) == m[2] {
+				s.get(w, r, e)
+				return
+			}
+		}
+		errJSON(w, 404, "not_found")
+		return
+	}
 	segs := strings.Split(m[2], "/")
 	for i, seg := range segs {
 		u, err := urlUnescape(seg)
@@ -210,24 +243,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			errJSON(w, 404, "not_found")
 			return
 		}
-		w.Header().Set("ETag", etag(e))
-		if q := r.URL.Query().Get("meta"); q == "1" || q == "true" {
-			mm := meta(e)
-			if isJSON(e.ctype) {
-				// As the server does: the stored JSON text is spliced in
-				// unchanged (json.RawMessage would be compacted), last.
-				head, _ := json.Marshal(mm)
-				w.Header().Set("Content-Type", "application/json; charset=utf-8")
-				w.WriteHeader(200)
-				_, _ = io.WriteString(w, string(head[:len(head)-1])+`,"value":`+e.value+"}")
-				return
-			}
-			mm["value"] = e.value
-			writeJSON(w, 200, mm)
-			return
-		}
-		w.Header().Set("Content-Type", e.ctype)
-		_, _ = io.WriteString(w, e.value)
+		s.get(w, r, e)
 	case http.MethodPut:
 		body, _ := io.ReadAll(r.Body)
 		if len(body) > s.MaxBytes {
@@ -273,12 +289,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		created := e == nil
 		e = s.store(project, key, ct, string(body))
-		w.Header().Set("ETag", etag(e))
+		s.setHeaders(w, e)
 		status := 200
 		if created {
 			status = 201
 		}
-		writeJSON(w, status, meta(e))
+		writeJSON(w, status, s.meta(e))
 	case http.MethodPatch:
 		s.upsert(w, r, project, key, e)
 	case http.MethodDelete:
@@ -302,6 +318,28 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		errJSON(w, 404, "not_found")
 	}
+}
+
+// get answers a read of one entry.
+func (s *Server) get(w http.ResponseWriter, r *http.Request, e *entry) {
+	s.setHeaders(w, e)
+	if q := r.URL.Query().Get("meta"); q == "1" || q == "true" {
+		mm := s.meta(e)
+		if isJSON(e.ctype) {
+			// As the server does: the stored JSON text is spliced in
+			// unchanged (json.RawMessage would be compacted), last.
+			head, _ := json.Marshal(mm)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(200)
+			_, _ = io.WriteString(w, string(head[:len(head)-1])+`,"value":`+e.value+"}")
+			return
+		}
+		mm["value"] = e.value
+		writeJSON(w, 200, mm)
+		return
+	}
+	w.Header().Set("Content-Type", e.ctype)
+	_, _ = io.WriteString(w, e.value)
 }
 
 // upsert is PATCH. The item it changes comes back with its fields sorted,
@@ -396,8 +434,8 @@ func (s *Server) upsert(w http.ResponseWriter, r *http.Request, project, key str
 		status = 201
 	}
 	e = s.store(project, key, ctype, string(value))
-	w.Header().Set("ETag", etag(e))
-	mm := meta(e)
+	s.setHeaders(w, e)
+	mm := s.meta(e)
 	mm["inserted"] = inserted
 	writeJSON(w, status, mm)
 }
@@ -441,7 +479,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, entries map[string
 	}
 	out := []map[string]any{}
 	for _, k := range keys {
-		mm := meta(entries[k])
+		mm := s.meta(entries[k])
 		mm["size"] = len(entries[k].value)
 		out = append(out, mm)
 	}

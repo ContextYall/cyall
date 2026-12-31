@@ -28,6 +28,7 @@ type Client struct {
 
 // Meta is an entry's metadata, as returned by PUT, ?meta=1 and list.
 type Meta struct {
+	ID          string    `json:"id,omitempty"` // public id (server 1.5.0 and later)
 	Key         string    `json:"key"`
 	ContentType string    `json:"contentType"`
 	Version     int       `json:"version"`
@@ -173,7 +174,18 @@ func (c *Client) Health(ctx context.Context) (map[string]any, int, error) {
 // Get reads one entry with its metadata (GET ?meta=1). The body is the
 // stored text, byte for byte, even for JSON entries.
 func (c *Client) Get(ctx context.Context, key string) (*Entry, error) {
-	_, data, err := c.do(ctx, http.MethodGet, c.projectURL("/entries/"+EntryPath(key))+"?meta=1", nil, nil)
+	return c.getEntry(ctx, "/entries/"+EntryPath(key), key)
+}
+
+// GetByID is Get by the entry's public id instead of its key. Servers older
+// than 1.5.0 answer 404.
+func (c *Client) GetByID(ctx context.Context, id string) (*Entry, error) {
+	return c.getEntry(ctx, "/entries-by-id/"+url.PathEscape(id), id)
+}
+
+// getEntry reads the entry at path; name is what errors call it.
+func (c *Client) getEntry(ctx context.Context, path, name string) (*Entry, error) {
+	_, data, err := c.do(ctx, http.MethodGet, c.projectURL(path)+"?meta=1", nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +194,7 @@ func (c *Client) Get(ctx context.Context, key string) (*Entry, error) {
 		Value json.RawMessage `json:"value"`
 	}
 	if err := json.Unmarshal(data, &env); err != nil {
-		return nil, fmt.Errorf("unexpected response for %s: %w", key, err)
+		return nil, fmt.Errorf("unexpected response for %s: %w", name, err)
 	}
 	e := &Entry{Meta: env.Meta, Raw: json.RawMessage(data)}
 	if isJSONType(env.ContentType) {
@@ -193,7 +205,7 @@ func (c *Client) Get(ctx context.Context, key string) (*Entry, error) {
 	} else {
 		var s string
 		if err := json.Unmarshal(env.Value, &s); err != nil {
-			return nil, fmt.Errorf("unexpected value for %s: %w", key, err)
+			return nil, fmt.Errorf("unexpected value for %s: %w", name, err)
 		}
 		e.Body = []byte(s)
 	}
