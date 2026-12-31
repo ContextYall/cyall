@@ -166,7 +166,7 @@ func (a *App) askSignup(f signupField) error {
 func (a *App) askNote() (string, error) {
 	const tries = 3
 	for i := 1; ; i++ {
-		v, err := a.prompt("What do you want to use ContextY'all for? (optional, press Enter to skip)", "")
+		v, err := a.prompt("What do you want to use ContextY'all for? (optional, one line, press Enter to skip)", "")
 		if err != nil {
 			return "", err
 		}
