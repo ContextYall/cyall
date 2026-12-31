@@ -11,7 +11,7 @@ $ cyall waitlist
 First name: Ada
 Last name: Lovelace
 Email: ada@example.com
-What would you store first? (optional, press Enter to skip): Release notes
+What do you want to use ContextY'all for? (optional, press Enter to skip): Notes on security fixes
 You're on the list. We'll email you when your invite is ready.
 ```
 

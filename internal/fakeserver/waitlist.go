@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -22,6 +23,7 @@ func (s *Server) waitlist(w http.ResponseWriter, r *http.Request) {
 		status := http.StatusServiceUnavailable
 		if s.WaitlistError == "rate_limited" {
 			status = http.StatusTooManyRequests
+			w.Header().Set("Retry-After", strconv.Itoa(max(s.WaitlistRetryAfter, 1)))
 		}
 		errJSON(w, status, s.WaitlistError)
 		return

@@ -11,6 +11,7 @@ cyall get prs/42
 cyall get prs/42 --meta
 cyall get roadmap -o roadmap.md
 cyall get config | jq .owner
+cyall get --id k3VbT9xQe7LmZ2Rd
 ```
 
 ## Flags
@@ -29,4 +30,21 @@ On a terminal, `get` makes three changes so the body is safe and easy to read:
 
 `--raw` turns off the last one.
 
-`--meta` or `--json` prints a JSON document with the body, version, ETag, content type and timestamps.
+`--meta` or `--json` prints a JSON document with the ID, key, body, version, ETag, content type and timestamps.
+
+## Read by ID
+
+Every entry has a random public ID as well as its key. A key such as `security/2026-12-zap` says what the entry is about. The ID says nothing, so use it to mention an entry somewhere public, such as an issue or a log.
+
+Find an entry's ID with `--meta`, or in the table [`cyall ls`](ls.md) prints:
+
+```console
+$ cyall get security/2026-12-zap --meta | jq -r .id
+k3VbT9xQe7LmZ2Rd
+$ cyall get --id k3VbT9xQe7LmZ2Rd --meta | jq -r .key
+security/2026-12-zap
+```
+
+The ID isn't a password: reading by ID needs an API key for the entry's project. It stays the same when the entry changes. An entry that's deleted and created again gets a new one.
+
+`put`, `edit`, `upsert` and `rm` take a key, not an ID. `--id` needs `cyall` newer than 0.1.0 and a ContextY'all server 1.5.0 or later.

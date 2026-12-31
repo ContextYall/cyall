@@ -73,7 +73,7 @@ updates your details.`,
 				return argsErr(cmd, "no terminal to ask for your details: pass "+strings.Join(missing, ", "))
 			}
 			if a.Interactive() && !cmd.Flags().Changed("note") {
-				if s.Note, err = a.prompt("What would you store first? (optional, press Enter to skip)", ""); err != nil {
+				if s.Note, err = a.prompt("What do you want to use ContextY'all for? (optional, press Enter to skip)", ""); err != nil {
 					return err
 				}
 			}
@@ -133,7 +133,7 @@ updates your details.`,
 	cmd.Flags().StringVar(&s.FirstName, "first-name", "", "your first name")
 	cmd.Flags().StringVar(&s.LastName, "last-name", "", "your last name")
 	cmd.Flags().StringVar(&s.Email, "email", "", "your email address, where the invite goes")
-	cmd.Flags().StringVar(&s.Note, "note", "", "what you'd store first (optional, up to 500 characters)")
+	cmd.Flags().StringVar(&s.Note, "note", "", "what you want to use ContextY'all for (optional, up to 500 characters)")
 	return cmd
 }
 
@@ -164,7 +164,11 @@ func waitlistErr(err error, host string) error {
 		case ae.Code == "waitlist_unavailable":
 			msg = "the server couldn't save your place. Try again in a minute"
 		case ae.Code == "rate_limited":
+			// There is a limit per ten minutes and one per day.
 			msg = "too many sign-ups are coming in right now. Wait ten minutes and try again"
+			if ae.RetryAfter > 10*60 {
+				msg = "too many sign-ups came from your network today. Try again tomorrow"
+			}
 		case ae.Status == 404:
 			msg = fmt.Sprintf("%s has no waitlist", host)
 		}

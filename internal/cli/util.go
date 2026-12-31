@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -19,6 +20,17 @@ func argsErr(cmd *cobra.Command, msg string) error {
 func noArgs(cmd *cobra.Command, args []string) error {
 	if len(args) > 0 {
 		return argsErr(cmd, fmt.Sprintf("%s takes no arguments", cmd.CommandPath()))
+	}
+	return nil
+}
+
+// checkIfMatch refuses --if-match with no ETag. It usually comes from a script
+// whose read failed, and going ahead would write or delete without the check
+// that was asked for.
+func checkIfMatch(cmd *cobra.Command) error {
+	f := cmd.Flags().Lookup("if-match")
+	if f.Changed && strings.TrimSpace(f.Value.String()) == "" {
+		return argsErr(cmd, "--if-match is empty: give it the ETag you read, or leave the flag out to skip the version check")
 	}
 	return nil
 }
@@ -67,6 +79,17 @@ func checkKey(key string) error {
 		if seg == "." || seg == ".." {
 			return usageErr(fmt.Sprintf("entry key %q has a %q segment, which cyall can't send safely", key, seg))
 		}
+	}
+	return nil
+}
+
+// entryID is the form of an entry's public ID.
+var entryID = regexp.MustCompile(`^[A-Za-z0-9]{16}$`)
+
+// checkID catches a mistyped ID, or a key given as one, before a request.
+func checkID(id string) error {
+	if !entryID.MatchString(id) {
+		return usageErr(fmt.Sprintf("%q isn't an entry ID: IDs are 16 letters and digits. To read by key, leave out --id", id))
 	}
 	return nil
 }

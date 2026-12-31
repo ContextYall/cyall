@@ -28,6 +28,7 @@ type Client struct {
 
 // Meta is an entry's metadata, as returned by PUT, ?meta=1 and list.
 type Meta struct {
+	ID          string    `json:"id,omitempty"` // public id (server 1.5.0 and later)
 	Key         string    `json:"key"`
 	ContentType string    `json:"contentType"`
 	Version     int       `json:"version"`
@@ -63,6 +64,7 @@ type Error struct {
 	Fields         map[string]string // invalid_signup only: a message for each refused field
 	ETag           string            // current ETag, when the server sent one
 	Location       string            // a redirect's target, when the server sent one
+	RetryAfter     int               // seconds to wait, when the server sent Retry-After as a number
 }
 
 func (e *Error) Error() string {
@@ -136,6 +138,9 @@ func NoRedirects(*http.Request, []*http.Request) error { return http.ErrUseLastR
 
 func parseError(resp *http.Response, data []byte) *Error {
 	e := &Error{Status: resp.StatusCode, ETag: resp.Header.Get("ETag"), Location: resp.Header.Get("Location")}
+	if n, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && n > 0 {
+		e.RetryAfter = n
+	}
 	var b struct {
 		Error          string            `json:"error"`
 		Required       string            `json:"required"`
@@ -175,7 +180,18 @@ func (c *Client) Health(ctx context.Context) (map[string]any, int, error) {
 // Get reads one entry with its metadata (GET ?meta=1). The body is the
 // stored text, byte for byte, even for JSON entries.
 func (c *Client) Get(ctx context.Context, key string) (*Entry, error) {
-	_, data, err := c.do(ctx, http.MethodGet, c.projectURL("/entries/"+EntryPath(key))+"?meta=1", nil, nil)
+	return c.getEntry(ctx, "/entries/"+EntryPath(key), key)
+}
+
+// GetByID is Get by the entry's public id instead of its key. Servers older
+// than 1.5.0 answer 404.
+func (c *Client) GetByID(ctx context.Context, id string) (*Entry, error) {
+	return c.getEntry(ctx, "/entries-by-id/"+url.PathEscape(id), id)
+}
+
+// getEntry reads the entry at path; name is what errors call it.
+func (c *Client) getEntry(ctx context.Context, path, name string) (*Entry, error) {
+	_, data, err := c.do(ctx, http.MethodGet, c.projectURL(path)+"?meta=1", nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +200,7 @@ func (c *Client) Get(ctx context.Context, key string) (*Entry, error) {
 		Value json.RawMessage `json:"value"`
 	}
 	if err := json.Unmarshal(data, &env); err != nil {
-		return nil, fmt.Errorf("unexpected response for %s: %w", key, err)
+		return nil, fmt.Errorf("unexpected response for %s: %w", name, err)
 	}
 	e := &Entry{Meta: env.Meta, Raw: json.RawMessage(data)}
 	if isJSONType(env.ContentType) {
@@ -195,7 +211,7 @@ func (c *Client) Get(ctx context.Context, key string) (*Entry, error) {
 	} else {
 		var s string
 		if err := json.Unmarshal(env.Value, &s); err != nil {
-			return nil, fmt.Errorf("unexpected value for %s: %w", key, err)
+			return nil, fmt.Errorf("unexpected value for %s: %w", name, err)
 		}
 		e.Body = []byte(s)
 	}
@@ -264,6 +280,48 @@ func (c *Client) Put(ctx context.Context, key string, body []byte, contentType s
 		return nil, false, fmt.Errorf("unexpected response for %s: %w", key, err)
 	}
 	return &m, resp.StatusCode == http.StatusCreated, nil
+}
+
+// Upsert is one item to add to a JSON array entry, or to merge into the item
+// with the same value in the Match field.
+type Upsert struct {
+	Match       string          `json:"match"`
+	Set         json.RawMessage `json:"set"`                   // a JSON object holding Match
+	SetOnInsert json.RawMessage `json:"setOnInsert,omitempty"` // fields for a new item only
+}
+
+// UpsertResult is the entry's metadata after an upsert.
+type UpsertResult struct {
+	Meta
+	Inserted bool `json:"inserted"` // the item was new
+}
+
+// Upsert applies u to the entry, guarded by ifMatch when it isn't empty.
+// created is true when the entry itself was new.
+func (c *Client) Upsert(ctx context.Context, key string, u Upsert, ifMatch string) (res *UpsertResult, created bool, err error) {
+	// json.Marshal would send each <, > and & as six bytes, and the server's
+	// size limit applies to the request too.
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(map[string]Upsert{"upsert": u}); err != nil {
+		return nil, false, err
+	}
+	body := bytes.TrimSuffix(buf.Bytes(), []byte("\n"))
+	h := http.Header{}
+	h.Set("Content-Type", "application/json")
+	if ifMatch != "" {
+		h.Set("If-Match", ifMatch)
+	}
+	resp, data, err := c.do(ctx, http.MethodPatch, c.projectURL("/entries/"+EntryPath(key)), body, h)
+	if err != nil {
+		return nil, false, err
+	}
+	var r UpsertResult
+	if err := json.Unmarshal(data, &r); err != nil {
+		return nil, false, fmt.Errorf("unexpected response for %s: %w", key, err)
+	}
+	return &r, resp.StatusCode == http.StatusCreated, nil
 }
 
 // Delete deletes an entry, guarded by ifMatch when it isn't empty.

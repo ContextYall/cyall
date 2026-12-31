@@ -102,6 +102,10 @@ func TestWaitlistRefusals(t *testing.T) {
 			t.Errorf("%s: code %d, err %q", code, r.code, r.errOut)
 		}
 	}
+	h.srv.WaitlistError, h.srv.WaitlistRetryAfter = "rate_limited", 3600
+	if r := h.waitlist(ada...); r.code != ExitFailure || !strings.Contains(r.errOut, "Try again tomorrow") {
+		t.Errorf("daily limit: code %d, err %q", r.code, r.errOut)
+	}
 	h.srv.WaitlistError = ""
 	r := h.waitlist("--first-name", "Ada", "--last-name", "Lovelace", "--email", rwKey)
 	if r.code != ExitUsage || !strings.Contains(r.errOut, "Nothing was sent") || strings.Contains(r.errOut, rwKey) {
