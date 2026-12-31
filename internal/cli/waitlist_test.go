@@ -3,7 +3,9 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -113,6 +115,31 @@ func TestWaitlistRefusals(t *testing.T) {
 	}
 	if len(h.srv.Signups) != 0 {
 		t.Errorf("saved %v", h.srv.Signups)
+	}
+}
+
+// An answer can name a cyall variable without being a key.
+func TestWaitlistAllowsKeyLikeNames(t *testing.T) {
+	h := newHarness(t)
+	note := "Set CYALL_KEY in CI so agents can read our roadmap"
+	r := h.waitlist("--first-name", "Ada", "--last-name", "Lovelace", "--email", "cyall_beta@example.com", "--note", note)
+	if r.code != 0 || h.srv.Signups["cyall_beta@example.com"].Note != note {
+		t.Errorf("code %d, err %q, saved %v", r.code, r.errOut, h.srv.Signups)
+	}
+}
+
+// A 200 from something that isn't a ContextY'all server isn't a signup.
+func TestWaitlistUnexpectedAnswer(t *testing.T) {
+	h := newHarness(t)
+	for _, body := range []string{"<html>Sign in</html>", "{}", ""} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			io.WriteString(w, body)
+		}))
+		r := h.run(append([]string{"waitlist", "--host", srv.URL}, ada...)...)
+		srv.Close()
+		if r.code == 0 || strings.Contains(r.errOut, "on the list") || !strings.Contains(r.errOut, "unexpected /v1/waitlist response") {
+			t.Errorf("%q: code %d, err %q", body, r.code, r.errOut)
+		}
 	}
 }
 

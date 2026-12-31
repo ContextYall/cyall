@@ -43,6 +43,15 @@ func KeyPrefix(s string) string {
 // HasKeyText reports whether s contains the start of an API key.
 func HasKeyText(s string) bool { return strings.Contains(strings.ToLower(s), "cyall_") }
 
+// keyStart matches a key's public id and the start of its secret, in any
+// letter case.
+var keyStart = regexp.MustCompile(`(?i)cyall_[a-z0-9]{16}_[a-z0-9]`)
+
+// HasKey reports whether free text holds an API key, whole or cut short.
+// Unlike HasKeyText, it allows names that only start like one, such as
+// CYALL_KEY.
+func HasKey(s string) bool { return keyStart.MatchString(s) || RedactKeys(s) != s }
+
 var (
 	// longRun matches cyall_ and 43 or more key-like characters. It's longer
 	// than anything KeyPrefix returns.

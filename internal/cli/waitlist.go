@@ -86,7 +86,7 @@ updates your details.`,
 			for i := 1; ; i++ {
 				// None of these is ever a key, and they are about to be sent.
 				for _, v := range []string{s.FirstName, s.LastName, s.Email, s.Note} {
-					if config.HasKeyText(v) {
+					if config.HasKey(v) {
 						return usageErr("one of those answers looks like an API key. Nothing was sent. The waitlist doesn't need a key")
 					}
 				}

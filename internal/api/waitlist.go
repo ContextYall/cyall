@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 )
 
@@ -25,6 +27,19 @@ func (c *Client) JoinWaitlist(ctx context.Context, s Signup) error {
 	}
 	h := http.Header{}
 	h.Set("Content-Type", "application/json")
-	_, _, err = c.do(ctx, http.MethodPost, c.Host+"/v1/waitlist", body, h)
-	return err
+	_, data, err := c.do(ctx, http.MethodPost, c.Host+"/v1/waitlist", body, h)
+	if err != nil {
+		return err
+	}
+	// A 200 from something else, such as a proxy's sign-in page, saved nothing.
+	var r struct {
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(data, &r); err != nil {
+		return fmt.Errorf("unexpected /v1/waitlist response: %w", err)
+	}
+	if r.Status != "joined" {
+		return errors.New("unexpected /v1/waitlist response: it doesn't say you joined")
+	}
+	return nil
 }
