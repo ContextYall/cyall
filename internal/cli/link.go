@@ -16,8 +16,9 @@ const shortHost = "https://cyall.dev"
 const tagScheme = "cyall://"
 
 // entryLink is a link to an entry: a server's address and an entry's public
-// ID. The host is empty for cyall://<id>. It only says which entry to read. Links come from code and comments
-// anyone may have written, so one can't change which server a command uses.
+// ID. The host is empty for cyall://<id>. It only says which entry to read:
+// links come from code and comments anyone may have written, so one can't
+// change which server a command uses.
 type entryLink struct {
 	host string
 	id   string
