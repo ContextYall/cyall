@@ -290,6 +290,7 @@ func TestRepoHost(t *testing.T) {
 		"CYALL_KEY, hosted in the file, current profile elsewhere": {file: "host='" + hosted + "'\nproject='app'", current: "own", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, note: "CYALL_HOST"},
 		"CYALL_KEY, hosted in the file, current profile hosted":    {file: "host='" + hosted + "'\nproject='app'", current: "app", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, key: "env"},
 		"CYALL_KEY, no host":                                       {env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_PROJECT": "app"}, host: hosted, key: "env"},
+		"CYALL_HOST agrees with the file":                          {file: "host='" + own + "'\nproject='app'", current: "app", env: map[string]string{"CYALL_HOST": own + "/"}, profile: "own", host: own, key: "own"},
 		"nothing set":                                              {host: hosted},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -374,5 +375,27 @@ func TestRepoRootStopsAtHome(t *testing.T) {
 	os.Mkdir(filepath.Join(proj, ".git"), 0o755)
 	if got, err := RepoRoot(sub); err != nil || got != proj {
 		t.Errorf("repository in home: %s %v", got, err)
+	}
+}
+
+// -p for a profile on another server brings that profile's project: the
+// file's is on the file's server.
+func TestNamedProfileProject(t *testing.T) {
+	clearEnv(t)
+	f := &File{Profiles: map[string]Profile{
+		"app": {Host: DefaultHost, Project: "app"},
+		"own": {Host: "https://ctx.example.com", Project: "two"},
+	}}
+	dir := t.TempDir()
+	write := func(s string) { os.WriteFile(filepath.Join(dir, RepoFileName), []byte(s), 0o644) }
+	write("host='https://ctx.example.com'\nproject='repo'")
+	for p, want := range map[string]string{"app": "app", "own": "repo"} {
+		if r, err := Resolve(f, Overrides{Profile: p}, dir, false); err != nil || r.Project != want {
+			t.Errorf("-p %s: %+v %v", p, r, err)
+		}
+	}
+	write("project='repo'")
+	if r, err := Resolve(f, Overrides{Profile: "app"}, dir, false); err != nil || r.Project != "repo" {
+		t.Errorf("no host in the file: %+v %v", r, err)
 	}
 }

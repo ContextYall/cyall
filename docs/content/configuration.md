@@ -13,7 +13,7 @@ Every setting can come from a flag, an environment variable, a repository file o
 5. For the profile itself, the current profile.
 6. For the server, `https://contextyall.dev`.
 
-There's one exception: a profile you name with `--profile` or `CYALL_PROFILE` brings its own server, whatever `.cyall.toml` says.
+There's one exception: a profile you name with `--profile` or `CYALL_PROFILE` brings its own server, whatever `.cyall.toml` says. If that isn't the server the file names, the profile brings its own project too.
 
 A server in `.cyall.toml`, and falling back to `https://contextyall.dev`, need `cyall` newer than 0.2.0.
 

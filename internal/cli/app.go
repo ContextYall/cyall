@@ -87,7 +87,7 @@ func (a *App) infof(format string, args ...any) {
 func (a *App) prompt(label, def string) (string, error) {
 	label = config.RedactKeys(label)
 	if def != "" {
-		fmt.Fprintf(a.Err, "%s [%s]: ", label, def)
+		fmt.Fprintf(a.Err, "%s [%s]: ", label, safeLine(def))
 	} else {
 		fmt.Fprintf(a.Err, "%s: ", label)
 	}

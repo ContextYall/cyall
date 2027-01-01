@@ -29,7 +29,7 @@ To use another profile for a single command, pass `-p`:
 cyall get roadmap -p my-app
 ```
 
-If `CYALL_PROJECT` or a `.cyall.toml` sets a project, that project still wins over the profile's. Add `--project` to override it too.
+If `CYALL_PROJECT` or a `.cyall.toml` sets a project, that project still wins over the profile's, unless the `.cyall.toml` is for another server. Add `--project` to override it too.
 
 ## Name a repository's server and project
 

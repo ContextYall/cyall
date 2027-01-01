@@ -184,19 +184,30 @@ func Resolve(f *File, o Overrides, cwd string, needKey bool) (*Resolved, error) 
 		}
 	}
 
-	// The file's project also picks between profiles, so settle it first.
-	pick(&r.Project, &r.ProjectFrom,
-		[2]string{o.Project, "--project"},
-		[2]string{os.Getenv("CYALL_PROJECT"), "CYALL_PROJECT"},
-		[2]string{repo.Project, repo.Path},
-	)
 	pick(&r.Host, &r.HostFrom,
 		[2]string{o.Host, "--host"},
 		[2]string{os.Getenv("CYALL_HOST"), "CYALL_HOST"},
 	)
 	repoHost := r.Host == "" && !named && repo.Host != ""
+	// The same address from a flag or the environment is still this
+	// repository's server.
+	ownServer := repoHost || (repo.Host != "" && sameHost(r.Host, repo.Host))
+	// The file's project is on the file's server. A profile named for another
+	// server brings its own.
+	repoProject := repo.Project
+	if named && repo.Host != "" && !ownServer && !sameHost(f.Profiles[r.Profile].Host, repo.Host) {
+		repoProject = ""
+	}
+	// The project also picks between profiles, so settle it first.
+	pick(&r.Project, &r.ProjectFrom,
+		[2]string{o.Project, "--project"},
+		[2]string{os.Getenv("CYALL_PROJECT"), "CYALL_PROJECT"},
+		[2]string{repoProject, repo.Path},
+	)
 	if repoHost {
 		r.Host, r.HostFrom = repo.Host, repo.Path
+	}
+	if ownServer && !named {
 		if repo.Profile == "" || missingProfile != nil {
 			// The current profile may be for another server: use the one
 			// saved for this server instead.
