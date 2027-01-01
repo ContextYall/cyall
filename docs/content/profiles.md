@@ -82,5 +82,5 @@ Anyone who can change a repository can change its `.cyall.toml`, so the file can
 
 - **A saved key is sent only to its own profile's server.** If `--host`, `CYALL_HOST` or a `.cyall.toml` points somewhere else, `cyall` won't send that key.
 - **`CYALL_KEY` isn't tied to a server.** If a `.cyall.toml` is the only thing that names yours, set `CYALL_HOST` to the same address, or `cyall` won't send the key. You don't need to if your current profile is for that server, or if you have no profile and the server is `https://contextyall.dev`.
-- **A `.cyall.toml` can name one of your own profiles.** `CYALL_KEY` then goes to that profile's server. Set `CYALL_HOST` if the key is for another one.
+- **A `.cyall.toml` can name one of your own profiles.** `CYALL_KEY` then goes to that profile's server, or nowhere if the file has a `host` too, until you set `CYALL_HOST` as above. If the key is for another server, set `CYALL_HOST` to that one.
 - **[`cyall login`](login.md#which-server-it-uses) asks first** when a repository names a server you've never logged in to.

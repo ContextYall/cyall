@@ -142,8 +142,8 @@ const FromDefault = "default"
 // A key never goes to a server just because a .cyall.toml names it. A saved
 // key is used only for its own profile's host, and CYALL_KEY, which isn't tied
 // to a server, only when something other than the file confirms the host. The
-// file can still name one of the user's own profiles, whose server then counts
-// as chosen.
+// file can still name one of the user's own profiles: with no host in the
+// file, that profile's server counts as chosen.
 func Resolve(f *File, o Overrides, cwd string, needKey bool) (*Resolved, error) {
 	r := &Resolved{}
 	rf, err := FindRepoFile(cwd)

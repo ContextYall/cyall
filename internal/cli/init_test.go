@@ -248,6 +248,13 @@ func TestInitRefusesLinksOut(t *testing.T) {
 	if b, _ := os.ReadFile(out); r.code != ExitUsage || string(b) != "mine\n" || h.file(".cyall.toml") != "" {
 		t.Errorf("%+v; file now %q", r, b)
 	}
+	// Nor at Git's own files.
+	os.Remove(filepath.Join(h.cwd, "AGENTS.md"))
+	h.write(".git/config", "[core]\n")
+	os.Symlink(filepath.Join(".git", "config"), filepath.Join(h.cwd, "AGENTS.md"))
+	if r := h.run("init"); r.code != ExitUsage || h.file(".git/config") != "[core]\n" {
+		t.Errorf("into .git: %+v", r)
+	}
 	// One that stays inside is fine.
 	os.Remove(filepath.Join(h.cwd, "AGENTS.md"))
 	h.write("CLAUDE.md", "# Both\n")

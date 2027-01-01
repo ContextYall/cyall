@@ -325,8 +325,8 @@ type repoEdit struct {
 }
 
 // readForEdit reads root/name. A link that leads out of the repository, whose
-// top folder is top, is refused: a cloned repository could aim it at any file
-// of yours.
+// top folder is top, or into a .git folder is refused: a cloned repository
+// could aim it at any file of yours, or at Git's own settings.
 func readForEdit(top, root, name string) (*repoEdit, error) {
 	e := &repoEdit{path: filepath.Join(root, name)}
 	st, err := os.Lstat(e.path)
@@ -347,6 +347,11 @@ func readForEdit(top, root, name string) (*repoEdit, error) {
 		}
 		if !within(realTop, target) {
 			return nil, usageErr(fmt.Sprintf("%s is a link to a file outside the repository, so cyall won't change it", e.path))
+		}
+		for _, part := range strings.Split(filepath.ToSlash(strings.TrimPrefix(target, realTop)), "/") {
+			if strings.EqualFold(part, ".git") {
+				return nil, usageErr(fmt.Sprintf("%s is a link into a .git folder, so cyall won't change it", e.path))
+			}
 		}
 		if st, err = os.Stat(target); err != nil {
 			return nil, err
