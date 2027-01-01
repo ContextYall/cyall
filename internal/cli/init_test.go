@@ -194,6 +194,19 @@ func TestInitAgentsFile(t *testing.T) {
 	if r := h.run("init"); r.code != 0 || h.file("CLAUDE.md") != "See CYALL: tags.\n" || !strings.Contains(r.errOut, "already explains") {
 		t.Errorf("own rule: %+v", r)
 	}
+	// The rule the guide had before cyall init has a made-up ID in its example.
+	old := "    // CYALL: https://cyall.dev/<id> (read before changing this limit)\n"
+	h.write("CLAUDE.md", old)
+	if r := h.run("init"); r.code != 0 || h.file("CLAUDE.md") != old {
+		t.Errorf("old rule: %+v", r)
+	}
+	// A tag for the file's own text explains nothing.
+	for _, tag := range []string{"cyall://k3VbT9xQe7LmZ2Rd", "https://cyall.dev/k3VbT9xQe7LmZ2Rd"} {
+		h.write("CLAUDE.md", "- Limits. CYALL: "+tag+" (read before changing these)\n")
+		if r := h.run("init"); r.code != 0 || !strings.Contains(h.file("CLAUDE.md"), blockStart) || !strings.Contains(h.file("CLAUDE.md"), tag) {
+			t.Errorf("only a tag: %+v", r)
+		}
+	}
 	h.write("CLAUDE.md", blockStart+"\n")
 	if r := h.run("init"); r.code != ExitUsage {
 		t.Errorf("half a block: %+v", r)
@@ -313,6 +326,14 @@ func TestInitRefusesProfileForAnotherProject(t *testing.T) {
 	}
 	if r := h.run("init"); r.code != 0 || !strings.Contains(h.file(".cyall.toml"), "project = \"my-app\"") {
 		t.Errorf("same project: %+v", r)
+	}
+	// A file with nothing left to add is no better off with that profile.
+	os.Remove(filepath.Join(h.cwd, "AGENTS.md"))
+	for _, settings := range []string{"host = \"" + h.srv.URL + "\"\nproject = \"two\"\n", "host = \"https://other.example\"\nproject = \"my-app\"\n"} {
+		h.write(".cyall.toml", settings+"profile = \"my-app\"\n")
+		if r := h.run("init"); r.code != ExitUsage || !strings.Contains(r.errOut, "remove its profile line") || h.file("AGENTS.md") != "" {
+			t.Errorf("complete file: %+v", r)
+		}
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/DrewAPicture/cyall-cli/internal/api"
@@ -229,7 +230,7 @@ func (a *App) initSettings(repo *config.RepoFile) (host, project string, err err
 	}
 	// Commands here keep using the profile the file names, so settings for
 	// another server or project next to it would never get a key that works.
-	if p, ok := f.Profiles[repo.Profile]; ok && (repo.Host == "" || repo.Project == "") &&
+	if p, ok := f.Profiles[repo.Profile]; ok &&
 		(!config.SameHost(p.Host, host) || (p.Project != "" && p.Project != project)) {
 		return "", "", usageErr(fmt.Sprintf("%s names the profile %s, which is for project %s on %s: remove its profile line to use project %s on %s, then run cyall init again", repo.Path, repo.Profile, p.Project, p.Host, project, host))
 	}
@@ -416,6 +417,11 @@ func (e *repoEdit) setConfig(repo *config.RepoFile, host, project string) {
 	}
 }
 
+// realTag is a tag for an actual entry, such as CYALL: cyall://k3VbT9xQe7LmZ2Rd.
+// It can stand in AGENTS.md like anywhere else, and explains nothing. An example
+// in someone's own rule has a made-up ID, such as <id>.
+var realTag = regexp.MustCompile(`CYALL:\s*(?i:cyall://|https?://[^\s<>]+/)[A-Za-z0-9]{16}\b`)
+
 // editAgents plans the change to the file coding agents read.
 func editAgents(top, root, host, project string) (e *repoEdit, note string, err error) {
 	if e, err = readForEdit(top, root, "AGENTS.md"); err != nil {
@@ -443,7 +449,7 @@ func editAgents(top, root, host, project string) (e *repoEdit, note string, err 
 		e.new = e.old[:start] + strings.ReplaceAll(strings.TrimSuffix(block, "\n"), "\n", eol(e.old)) + rest
 	case start >= 0 || end >= 0:
 		return nil, "", usageErr(fmt.Sprintf("%s has only one of the lines %s and %s, or has them in the wrong order: remove what's left of that part, then run cyall init again", e.path, blockStart, blockEnd))
-	case strings.Contains(e.old, "CYALL:"):
+	case strings.Contains(realTag.ReplaceAllString(e.old, ""), "CYALL:"):
 		note = strings.TrimSpace(fmt.Sprintf("%s already explains CYALL: tags, so cyall left it alone. To have cyall init keep that part up to date, delete it and run cyall init again. %s", e.path, note))
 	default:
 		if strings.TrimSpace(e.old) != "" {
