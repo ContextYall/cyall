@@ -15,7 +15,7 @@ import (
 )
 
 // DefaultHost is offered by cyall login.
-const DefaultHost = "https://contextyall.dev"
+const DefaultHost = config.DefaultHost
 
 func scopesText(scopes []string) string {
 	r, w := false, false
@@ -72,8 +72,10 @@ func newLoginCmd(a *App) *cobra.Command {
 
 login asks for the server and the key. Paste the key and press Enter: it is
 read without echo, so nothing shows as you paste. The server
-defaults to the host of the profile --profile names, if it exists, else
-` + DefaultHost + `; --host or CYALL_HOST answer the question. With
+defaults to the host of the profile --profile names, if it exists, else the
+host in the repository's .cyall.toml, else ` + DefaultHost + `. The first time
+a .cyall.toml names a server you have no profile for, login asks whether you
+trust it. --host or CYALL_HOST answer the question. With
 --key-stdin there is no question, so pass --host or set CYALL_HOST unless
 --profile names a profile that has a host. The server
 says which project the key belongs to, and the profile is named after that
@@ -105,7 +107,20 @@ login can't save a key: set CYALL_HOST, CYALL_PROJECT and CYALL_KEY instead.`,
 			if p, ok := f.Profiles[a.profile]; ok && a.profile != "" && p.Host != "" {
 				fallback, fromProfile = p.Host, true
 			}
+			var repo *config.RepoFile
 			if host == "" && a.Interactive() && !keyStdin {
+				if repo, err = a.repoFile(); err != nil {
+					return err
+				}
+				if repo != nil && repo.Host != "" && !fromProfile {
+					ok, err := a.trustRepoHost(f, repo)
+					if err != nil {
+						return err
+					}
+					if ok {
+						fallback = repo.Host
+					}
+				}
 				h, err := a.prompt("Server", fallback)
 				if err != nil {
 					return err
@@ -248,6 +263,9 @@ login can't save a key: set CYALL_HOST, CYALL_PROJECT and CYALL_KEY instead.`,
 			}
 			a.infof("Logged in to %s, project %s%s.", host, project, desc)
 			a.infof("%s profile %s%s.", verb, name, map[bool]string{true: ", now the current profile", false: ""}[f.Current == name])
+			if repo != nil && repo.Project != "" && repo.Project != project {
+				a.infof("This repository uses project %s (from %s), so commands here still need a key for that project.", repo.Project, repo.Path)
+			}
 			return nil
 		},
 	}
@@ -318,10 +336,12 @@ func newProfileCmd(a *App) *cobra.Command {
 
 Which profile a command uses: --profile, else CYALL_PROFILE, else the nearest
 .cyall.toml (in the current folder or above it, up to the top of the
-repository), else the current profile.
+repository), else the current profile. When that file names a host instead of a
+profile, the profile saved for that host and project is used.
 
-A profile's saved key is only sent to the profile's own server: with --host
-or CYALL_HOST pointing elsewhere, set CYALL_KEY too.`,
+A profile's saved key is only sent to the profile's own server, whatever
+--host, CYALL_HOST or .cyall.toml says. With --host or CYALL_HOST pointing
+elsewhere, set CYALL_KEY too.`,
 		Example: `  cyall profile ls
   cyall profile use local
   cyall profile show`,
@@ -548,7 +568,8 @@ func printResolved(a *App, r *config.Resolved) error {
 		if from != "" {
 			from = "from " + from
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\n", label, val, from)
+		// A cloned repository's .cyall.toml can supply these.
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", label, safeLine(val), safeLine(from))
 	}
 	row("Profile", r.Profile, r.ProfileFrom)
 	row("Host", r.Host, r.HostFrom)
@@ -558,7 +579,7 @@ func printResolved(a *App, r *config.Resolved) error {
 		return err
 	}
 	if r.KeyNote != "" {
-		fmt.Fprintf(a.Out, "\nNo key: %s.\n", r.KeyNote)
+		fmt.Fprintf(a.Out, "\nNo key: %s.\n", safeLine(r.KeyNote))
 	}
 	return nil
 }
@@ -584,9 +605,6 @@ Exits 0 only if the server is healthy and the key works for the project.`,
 				if err := printResolved(a, r); err != nil {
 					return err
 				}
-			}
-			if r.Host == "" {
-				return &ExitError{Code: ExitAuth, Msg: "not logged in: run cyall login"}
 			}
 			c := a.newClient(r.Host, r.Project, r.Key)
 			// --timeout is per request, so each request gets its own deadline.

@@ -67,7 +67,7 @@ key). Keys are kept in your OS credential store, never in a file.`,
 		c.GroupID = groupEntries
 		root.AddCommand(c)
 	}
-	for _, c := range []*cobra.Command{newLoginCmd(a), newLogoutCmd(a), newProfileCmd(a), newStatusCmd(a), newWaitlistCmd(a)} {
+	for _, c := range []*cobra.Command{newInitCmd(a), newLoginCmd(a), newLogoutCmd(a), newProfileCmd(a), newStatusCmd(a), newWaitlistCmd(a)} {
 		c.GroupID = groupSetup
 		root.AddCommand(c)
 	}
@@ -135,6 +135,11 @@ func Execute(a *App, args []string) int {
 			}
 		}
 		ee = &ExitError{Code: code, Msg: err.Error(), Usage: usage}
+	}
+	// A self-hosted project that forgot its host ends up at the hosted service,
+	// which doesn't know its key or entries.
+	if a.defaultHost && ee.API != nil && (ee.API.Status == 401 || ee.API.Status == 404) {
+		ee.Msg = fmt.Sprintf("%s. No server is set, so cyall used %s; for another one, set host in .cyall.toml, or CYALL_HOST", strings.TrimRight(ee.Msg, "."), DefaultHost)
 	}
 	// A message can repeat an argument, which may be a key given in the
 	// wrong place, such as --profile cyall_….

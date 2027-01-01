@@ -29,9 +29,15 @@ type File struct {
 	Profiles map[string]Profile `toml:"profiles,omitempty"`
 }
 
-// RepoFile is a .cyall.toml. It may only name a profile or a project:
-// a committed file must never be able to point the CLI at another server.
+// DefaultHost is the hosted ContextY'all service. Commands use it when
+// nothing names a server.
+const DefaultHost = "https://contextyall.dev"
+
+// RepoFile is a .cyall.toml. Anyone who can commit to the repository can
+// change it, so a host in it picks where requests go but never brings a key
+// along: see Resolve.
 type RepoFile struct {
+	Host    string `toml:"host,omitempty"`
 	Profile string `toml:"profile,omitempty"`
 	Project string `toml:"project,omitempty"`
 	Path    string `toml:"-"`
@@ -177,6 +183,34 @@ func FindRepoFile(dir string) (*RepoFile, error) {
 	}
 }
 
+// nearestRepoFile is the .cyall.toml closest to dir in the repository around it
+// ("" = none), including one FindRepoFile skips because of its owner or
+// permissions, or because the repository itself is another user's.
+func nearestRepoFile(dir string) string {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return ""
+	}
+	stop := searchBoundary(dir)
+	for d := dir; ; d = filepath.Dir(d) {
+		if exists(filepath.Join(d, ".git")) {
+			stop = d
+			break
+		}
+		if samePath(d, stop) && !samePath(d, dir) || filepath.Dir(d) == d {
+			break
+		}
+	}
+	for d := dir; ; d = filepath.Dir(d) {
+		if p := filepath.Join(d, RepoFileName); exists(p) && !isDirErr(p) {
+			return p
+		}
+		if samePath(d, stop) || filepath.Dir(d) == d {
+			return ""
+		}
+	}
+}
+
 // searchBoundary is the highest folder FindRepoFile may look in: the
 // nearest ancestor of dir (or dir) that holds a .git of ours, else the home folder
 // when dir is inside it, else dir itself.
@@ -203,13 +237,20 @@ func parseRepoFile(path string, data []byte) (*RepoFile, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	for k := range raw {
-		if k != "profile" && k != "project" {
-			return nil, fmt.Errorf("%s: unknown setting %q (only profile and project are allowed)", path, k)
+		if k != "host" && k != "profile" && k != "project" {
+			return nil, fmt.Errorf("%s: unknown setting %q (only host, project and profile are allowed)", path, k)
 		}
 	}
 	rf := &RepoFile{Path: path}
 	if err := toml.Unmarshal(data, rf); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if rf.Host != "" {
+		h, err := CheckRepoHost(rf.Host)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		rf.Host = h
 	}
 	if rf.Profile != "" && !ValidProfileName(rf.Profile) {
 		return nil, fmt.Errorf("%s: invalid profile name %q", path, rf.Profile)
@@ -218,6 +259,56 @@ func parseRepoFile(path string, data []byte) (*RepoFile, error) {
 		return nil, fmt.Errorf("%s: invalid project key %q", path, rf.Project)
 	}
 	return rf, nil
+}
+
+// CheckRepoFile reports whether data would work as the .cyall.toml at path.
+func CheckRepoFile(path string, data []byte) error {
+	_, err := parseRepoFile(path, data)
+	return err
+}
+
+// plainHost is a host name or IP address with nothing to mistake it for
+// another: no look-alike letters from other scripts.
+var plainHost = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
+
+// CheckRepoHost normalizes a host for a .cyall.toml. It's stricter than
+// NormalizeHost, since the address is shown to people who didn't write it and
+// who decide from it whether to log in there: https://contextyall.dev@evil.example
+// is a user name on evil.example. The path may only hold visible ASCII too, so
+// the address can't carry a control character to a terminal, or one that
+// changes the order the text is shown in.
+func CheckRepoHost(h string) (string, error) {
+	h, err := NormalizeHost(h)
+	if err != nil {
+		return "", err
+	}
+	hidden := strings.ContainsFunc(h, func(r rune) bool { return r <= ' ' || r > '~' })
+	u, err := url.Parse(h)
+	if err != nil || hidden || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || !plainHost.MatchString(u.Hostname()) {
+		return "", errors.New("host must be a plain server address, such as https://context.example.com")
+	}
+	return h, nil
+}
+
+// RepoRoot is the folder a new .cyall.toml for dir belongs in: the top of the
+// enclosing repository, else dir itself. Like FindRepoFile, it doesn't look
+// above the home folder: a file up there would never be read.
+func RepoRoot(dir string) (string, error) {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	home, _ := os.UserHomeDir()
+	for d := dir; ; {
+		if g := filepath.Join(d, ".git"); exists(g) && ownedByMe(g) {
+			return d, nil
+		}
+		parent := filepath.Dir(d)
+		if parent == d || (home != "" && samePath(d, home)) {
+			return dir, nil
+		}
+		d = parent
+	}
 }
 
 func samePath(a, b string) bool {

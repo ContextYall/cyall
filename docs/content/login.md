@@ -18,7 +18,9 @@ op read "op://Private/cyall/credential" | cyall login --key-stdin --host https:/
 
 ## Which server it uses
 
-`--host` comes first, then `CYALL_HOST`. If neither is set, `login` asks. It suggests the server of the profile you named with `--profile`, or `https://contextyall.dev`.
+`--host` comes first, then `CYALL_HOST`. If neither is set, `login` asks. It suggests the server of the profile you named with `--profile`, then the one in the repository's [`.cyall.toml`](profiles.md#name-a-repositorys-server-and-project), then `https://contextyall.dev`.
+
+If that file names a server you have no profile for, `login` shows the address and asks whether you trust it. Say yes only if you know whose server it is, because it will receive the key you paste. If you say no, `login` suggests `https://contextyall.dev` instead. Using the file's server needs `cyall` newer than 0.2.0.
 
 With `--key-stdin` there's no question. Pass `--host` or set `CYALL_HOST`, unless `--profile` names a profile that already has a server.
 

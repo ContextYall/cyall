@@ -48,6 +48,10 @@ type App struct {
 	// wroteJSON is set once a --json result is on stdout, so a later error
 	// doesn't add a second JSON document after it.
 	wroteJSON bool
+
+	// defaultHost is set when a command used DefaultHost because nothing named
+	// a server, so an error from it can say so.
+	defaultHost bool
 }
 
 // NewApp wires the real terminal, network and editor.
@@ -83,7 +87,7 @@ func (a *App) infof(format string, args ...any) {
 func (a *App) prompt(label, def string) (string, error) {
 	label = config.RedactKeys(label)
 	if def != "" {
-		fmt.Fprintf(a.Err, "%s [%s]: ", label, def)
+		fmt.Fprintf(a.Err, "%s [%s]: ", label, safeLine(def))
 	} else {
 		fmt.Fprintf(a.Err, "%s: ", label)
 	}
@@ -123,6 +127,7 @@ func (a *App) resolve(needKey bool) (*config.Resolved, *config.File, error) {
 	if err != nil {
 		return nil, nil, usageErr(err.Error())
 	}
+	a.defaultHost = r.HostFrom == config.FromDefault
 	return r, f, nil
 }
 
@@ -134,14 +139,12 @@ func (a *App) client() (*api.Client, *config.Resolved, error) {
 		return nil, nil, err
 	}
 	switch {
-	case r.Host == "" && r.Profile == "":
+	case r.HostFrom == config.FromDefault && r.Key == "":
 		return nil, nil, &ExitError{Code: ExitAuth, Msg: "not logged in: run cyall login, or set CYALL_HOST, CYALL_PROJECT and CYALL_KEY"}
-	case r.Host == "":
-		return nil, nil, usageErr("no host set: use --host or CYALL_HOST, or cyall login")
-	case r.Project == "":
-		return nil, nil, usageErr("no project set: use --project or CYALL_PROJECT, or cyall login")
 	case r.Key == "" && r.KeyNote != "":
 		return nil, nil, &ExitError{Code: ExitAuth, Msg: "no API key: " + r.KeyNote}
+	case r.Project == "":
+		return nil, nil, usageErr("no project set: use --project or CYALL_PROJECT, or cyall login")
 	case r.Key == "":
 		who := "this profile"
 		if r.Profile != "" {

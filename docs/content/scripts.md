@@ -14,6 +14,8 @@ export CYALL_KEY="$MY_CI_SECRET"
 cyall get roadmap
 ```
 
+Without `CYALL_HOST`, `cyall` uses the server in the repository's `.cyall.toml`, or `https://contextyall.dev`. It [won't send `CYALL_KEY`](profiles.md#keys-stay-with-their-server) to a server that only the file names, so set `CYALL_HOST` if you run your own. Leaving it out needs `cyall` newer than 0.2.0.
+
 Give an agent that only needs to read a read-only key. To point agents at the right entries from your code, see [Link code to entries](links.md).
 
 ## Pipe data in and out
@@ -62,6 +64,7 @@ A command never waits for an answer when stdin or stdout isn't a terminal. It fa
 | --- | --- |
 | `cyall rm`, `cyall profile rm` | `-y` |
 | `cyall login` | `--key-stdin`, with `--host` |
+| `cyall init` | `--project`, if no setting names one |
 
 `cyall edit` always needs a terminal. In a script, use `get` and then `put --if-match`.
 

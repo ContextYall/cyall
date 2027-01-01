@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/DrewAPicture/cyall-cli/internal/api"
+	"github.com/DrewAPicture/cyall-cli/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -36,16 +37,18 @@ mention it in public where the key would give something away. Reading by ID
 still needs a key for the project. The server must be ContextY'all 1.5.0 or
 later.
 
-A link to an entry, as found in a code comment, works in place of the key. It
-is the server's address and the entry's ID. cyall.dev is short for
-contextyall.dev. The link only names the entry: it must be for the server
-you're logged in to, and your API key is never sent anywhere else.`,
+A reference to an entry, as found in a code comment, works in place of the key.
+cyall://<id> is the entry with that ID on the server in use, which a
+repository's .cyall.toml can name. An https:// link has the server's address in
+it, and cyall.dev is short for contextyall.dev. A link only names the entry: it
+must be for the server in use, and your API key is never sent anywhere else.`,
 		Example: `  cyall get prs/42
   cyall get prs/42 --meta
   cyall get roadmap -o roadmap.md
   cyall get config | jq .owner
   cyall get banner --raw
   cyall get --id k3VbT9xQe7LmZ2Rd
+  cyall get cyall://k3VbT9xQe7LmZ2Rd
   cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("id") {
@@ -69,7 +72,7 @@ you're logged in to, and your API key is never sent anywhere else.`,
 				if err != nil {
 					return err
 				}
-				if r.Host != "" {
+				if r.HostFrom != config.FromDefault || os.Getenv("CYALL_KEY") != "" {
 					if err := link.checkHost(r.Host); err != nil {
 						return err
 					}
@@ -82,7 +85,7 @@ you're logged in to, and your API key is never sent anywhere else.`,
 			} else if err := checkKey(args[0]); err != nil {
 				return err
 			}
-			c, _, err := a.client()
+			c, r, err := a.client()
 			if err != nil {
 				return err
 			}
@@ -91,7 +94,7 @@ you're logged in to, and your API key is never sent anywhere else.`,
 			var e *api.Entry
 			if byID {
 				if e, err = c.GetByID(ctx, id); err != nil {
-					return byIDErr(apiErr(err, "entry "+id), id)
+					return byIDErr(apiErr(err, "entry "+id), id, r)
 				}
 			} else if e, err = c.Get(ctx, args[0]); err != nil {
 				return apiErr(err, args[0])
@@ -133,11 +136,12 @@ you're logged in to, and your API key is never sent anywhere else.`,
 }
 
 // byIDErr rewords a 404 for a read by ID: a server from before entry IDs
-// answers it too, since it doesn't know the request.
-func byIDErr(err error, id string) error {
+// answers it too, since it doesn't know the request. It names the server and
+// project, since a cyall://<id> reference says neither.
+func byIDErr(err error, id string, r *config.Resolved) error {
 	var x *ExitError
 	if errors.As(err, &x) && x.API != nil && x.API.Code == "not_found" {
-		x.Msg = fmt.Sprintf("no entry with ID %s (or it's in another project, or the server is older than ContextY'all 1.5.0)", id)
+		x.Msg = fmt.Sprintf("no entry with ID %s in project %s on %s (or the server is older than ContextY'all 1.5.0). cyall profile show says where those settings come from", id, r.Project, canonicalHost(r.Host))
 	}
 	return err
 }
