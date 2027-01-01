@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/DrewAPicture/cyall-cli/internal/config"
 )
 
 func (h *harness) repo() {
@@ -40,7 +42,7 @@ func TestInitThenLoginThenTag(t *testing.T) {
 	if c := h.file(".cyall.toml"); !strings.Contains(c, "host = \""+h.srv.URL+"\"\nproject = \"my-app\"\n") {
 		t.Errorf("config: %s", c)
 	}
-	if a := h.file("AGENTS.md"); !strings.Contains(a, "cyall get cyall://<id>") || strings.Contains(a, h.srv.URL) {
+	if a := h.file("AGENTS.md"); !strings.Contains(a, "cyall get cyall://<id>") || strings.Contains(a, h.srv.URL) || strings.Contains(a, DefaultHost) || !strings.Contains(a, "${CYALL_HOST:?") {
 		t.Errorf("AGENTS.md: %s", a)
 	}
 
@@ -242,13 +244,59 @@ func TestInitProblems(t *testing.T) {
 	}
 }
 
+// A profile nobody named for the repository only makes suggestions, and only
+// for its own server.
+func TestInitDoesNotGuessProject(t *testing.T) {
+	h := newHarness(t)
+	h.login(rwKey)
+	h.repo()
+	other := "http://127.0.0.1:1"
+	for _, args := range [][]string{{"init", "--host", other}, {"init", "--host", other, "--profile", "my-app"}} {
+		if r := h.run(args...); r.code != ExitUsage || !strings.Contains(r.errOut, "--project") || h.file(".cyall.toml") != "" {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	h.tty = true
+	h.stdin = "\n"
+	if r := h.run("init", "--host", other); r.code != ExitUsage || strings.Contains(r.errOut, "[my-app]") {
+		t.Errorf("suggested another server's project: %+v", r)
+	}
+	// The file names the server, so the one profile saved for it is used. It
+	// isn't the current one.
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Profiles["elsewhere"] = config.Profile{Host: "https://other.example", Project: "elsewhere"}
+	cfg.Current = "elsewhere"
+	if err := cfg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	h.write(".cyall.toml", "host = \""+h.srv.URL+"\"\n")
+	h.stdin = "chosen\n"
+	if r := h.run("init"); r.code != 0 || !strings.Contains(r.errOut, "Project key [my-app]") || !strings.Contains(h.file(".cyall.toml"), "project = \"chosen\"") {
+		t.Errorf("didn't ask: %+v", r)
+	}
+}
+
+func TestInitEmptySetting(t *testing.T) {
+	h := newHarness(t)
+	h.repo()
+	before := "host = \"" + h.srv.URL + "\"\nproject = \"\"\n"
+	h.write(".cyall.toml", before)
+	r := h.run("init", "--project", "my-app")
+	if r.code != ExitUsage || !strings.Contains(r.errOut, "empty") || h.file(".cyall.toml") != before || h.file("AGENTS.md") != "" {
+		t.Errorf("%+v\n%s", r, h.file(".cyall.toml"))
+	}
+}
+
 // The guide shows the text init writes.
 func TestGuideShowsAgentsBlock(t *testing.T) {
 	b, err := os.ReadFile("../../docs/content/links.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := strings.TrimPrefix(strings.TrimSuffix(agentsBlock("my-app"), blockEnd+"\n"), blockStart+"\n")
+	want := strings.TrimPrefix(strings.TrimSuffix(agentsBlock(DefaultHost, "my-app"), blockEnd+"\n"), blockStart+"\n")
 	if !strings.Contains(strings.ReplaceAll(string(b), "\r\n", "\n"), want) {
 		t.Errorf("docs/content/links.md doesn't have this text:\n%s", want)
 	}

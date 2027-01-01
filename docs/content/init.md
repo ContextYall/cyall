@@ -20,7 +20,7 @@ cyall init --profile my-app --no-agents
 
 ## What it does
 
-On a terminal, `init` asks for the server and the project. Press Enter to take the ones in brackets, which come from your current profile. `--host` and `--project` answer the questions, and `--profile` takes both from a profile. Without a terminal, `init` uses the settings a command there would use, and needs `--project` if there's no project among them.
+On a terminal, `init` asks for the server and the project. Press Enter to take the ones in brackets, which come from your current profile or the one saved for the repository's server. A profile's project is only suggested for that profile's own server. `--host` and `--project` answer the questions, and `--profile` takes both from a profile. Without a terminal, `init` uses the settings a command there would use, and needs `--project` if there's no project for that server among them.
 
 Then it writes two files at the top of the repository. Commit both. Neither holds a key.
 

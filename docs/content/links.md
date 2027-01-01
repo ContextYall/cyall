@@ -91,6 +91,9 @@ Some code has a tag that points to private background in ContextY'all:
 - Don't copy or summarise entries in code, commits, pull requests or comments.
 - If you can't read an entry, say which tag it was and carry on.
 ```
+
+If you run your own server, the `curl` line has `${CYALL_HOST:?set CYALL_HOST}` instead. It stops when `CYALL_HOST` isn't set, so your key never goes to `https://contextyall.dev`.
+
 The rule asks agents to read entries, but nothing forces them to. Try it: give an agent a change to tagged code without mentioning the tag, and see whether it reads the entry. Anything that must never be missed belongs in a test or a plain comment too.
 
 Some agents read a different file. Claude Code, for example, reads `CLAUDE.md` instead of `AGENTS.md` when a repository has both. Import one from the other by putting `@AGENTS.md` in `CLAUDE.md`. Don't put the rule or a link in an HTML comment in `CLAUDE.md`, because Claude Code removes those before the agent sees them.

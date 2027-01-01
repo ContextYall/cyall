@@ -233,6 +233,12 @@ func parseRepoFile(path string, data []byte) (*RepoFile, error) {
 	return rf, nil
 }
 
+// CheckRepoFile reports whether data would work as the .cyall.toml at path.
+func CheckRepoFile(path string, data []byte) error {
+	_, err := parseRepoFile(path, data)
+	return err
+}
+
 // plainHost is a host name or IP address with nothing to mistake it for
 // another: no look-alike letters from other scripts.
 var plainHost = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
