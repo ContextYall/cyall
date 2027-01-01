@@ -15,7 +15,7 @@ const MAX_BYTES = 1_000_000;
 cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
 ```
 
-The link itself never shows the entry. Opened in a browser or fetched by an agent, it explains how to read the entry with an API key for its project. The answer is the same whether or not the entry exists.
+The link itself never shows the entry. Opened in a browser or fetched by an agent, it explains how to read the entry with an API key for its project. The answer is the same whether or not the entry exists. On your own ContextY'all server, this page needs version 1.6.0 or later.
 
 > [!NOTE]
 > `cyall get <link>` needs `cyall` newer than 0.2.0 and a ContextY'all server 1.5.0 or later. With `cyall` 0.2.0, pass the ID instead: `cyall get --id k3VbT9xQe7LmZ2Rd`.
@@ -44,7 +44,7 @@ An ID says nothing about its entry, so those few words decide whether anyone ope
 
 ## Tell agents what the links mean
 
-Agents read `AGENTS.md` when they start work, so a short block there tells them what to do with a link. Paste this one and change the link to your own:
+Agents read `AGENTS.md` when they start work, so a short block there tells them what to do with a link. Paste this one and change the link to your own. Agents need `cyall` newer than 0.2.0 to run it as written. With 0.2.0, use `cyall get --id` and the ID from the link in both commands.
 
 ```markdown
 ## Stored context
@@ -107,16 +107,16 @@ An entry keeps its ID for as long as it exists, however often it changes. To upd
 > [!WARNING]
 > Deleting an entry breaks every link to it. Creating it again under the same key gives it a new ID, and so does storing it under another key. The old links don't follow.
 
-Before you delete an entry, search for its ID in each repository that might link to it:
+Before you delete an entry, search for its ID in each repository that might link to it, from the top folder:
 
 ```bash
 git grep -n k3VbT9xQe7LmZ2Rd
 ```
 
-To check every link in a repository, try to read each one:
+To check every link in a repository, try to read each one. Run this from the top folder too. If you use another ContextY'all server, put its address in the pattern:
 
 ```bash
-git grep -hoE 'https://cyall\.dev/[A-Za-z0-9]{16}' | sort -u | while read -r link; do
+git grep -hoE 'https://(cyall|contextyall)\.dev/[A-Za-z0-9]{16}' | sort -u | while read -r link; do
   cyall get "$link" > /dev/null || echo "Can't read $link"
 done
 ```
