@@ -58,7 +58,7 @@ It can't hold a key. A `host` that isn't a valid address stops `cyall`, rather t
 
 `cyall` checks the current folder and then each folder above it. It stops at the top of the repository (the nearest folder with `.git`) or at your home folder. Outside both, it checks only the current folder.
 
-On macOS and Linux, `cyall` ignores a `.cyall.toml` or `.git` that belongs to another user (other than root), and a `.cyall.toml` that anyone can write to.
+On macOS and Linux, `cyall` ignores a `.cyall.toml` or `.git` that belongs to another user (other than root), and a `.cyall.toml` that anyone can write to. If that leaves it with no server to use, it stops and says so instead of using `https://contextyall.dev`. This can happen in a CI container where the checkout belongs to another user: set `CYALL_HOST` there.
 
 If one folder holds several repositories, put a `.cyall.toml` in each of them. A single file above them has no effect.
 
@@ -78,8 +78,9 @@ Key      cyall_Ab12Cd34Ef56Gh78_…  from credential store
 
 ## Keys stay with their server
 
-Anyone who can change a repository can change its `.cyall.toml`, so the file can never send a key to a server you haven't chosen:
+Anyone who can change a repository can change its `.cyall.toml`, so the file can never send a key to a server you haven't set up or confirmed yourself:
 
 - **A saved key is sent only to its own profile's server.** If `--host`, `CYALL_HOST` or a `.cyall.toml` points somewhere else, `cyall` won't send that key.
 - **`CYALL_KEY` isn't tied to a server.** If a `.cyall.toml` is the only thing that names yours, set `CYALL_HOST` to the same address, or `cyall` won't send the key. You don't need to if your current profile is for that server, or if you have no profile and the server is `https://contextyall.dev`.
+- **A `.cyall.toml` can name one of your own profiles.** `CYALL_KEY` then goes to that profile's server. Set `CYALL_HOST` if the key is for another one.
 - **[`cyall login`](login.md#which-server-it-uses) asks first** when a repository names a server you've never logged in to.

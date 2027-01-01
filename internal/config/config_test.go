@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -398,5 +399,35 @@ func TestNamedProfileProject(t *testing.T) {
 	write("project='repo'")
 	if r, err := Resolve(f, Overrides{Profile: "app"}, dir, false); err != nil || r.Project != "repo" {
 		t.Errorf("no host in the file: %+v %v", r, err)
+	}
+}
+
+// A .cyall.toml that was skipped may name another server, so the hosted one
+// isn't used in its place.
+func TestIgnoredRepoFileStopsDefaultHost(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no owner or permission check on Windows")
+	}
+	clearEnv(t)
+	t.Setenv("CYALL_KEY", testKey("Z"))
+	dir := t.TempDir()
+	sub := filepath.Join(dir, "sub")
+	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
+	os.Mkdir(sub, 0o755)
+	p := filepath.Join(dir, RepoFileName)
+	os.WriteFile(p, []byte("host='https://own.example'\nproject='app'"), 0o644)
+	os.Chmod(p, 0o666)
+	for _, wd := range []string{dir, sub} {
+		if r, err := Resolve(&File{}, Overrides{}, wd, true); err == nil || !strings.Contains(err.Error(), "was ignored") {
+			t.Errorf("%s: %+v %v", wd, r, err)
+		}
+		r, err := Resolve(&File{}, Overrides{Host: "https://own.example"}, wd, true)
+		if err != nil || r.Host != "https://own.example" || r.Key == "" {
+			t.Errorf("%s with --host: %+v %v", wd, r, err)
+		}
+	}
+	os.Remove(p)
+	if r, err := Resolve(&File{}, Overrides{}, sub, true); err != nil || r.Host != DefaultHost {
+		t.Errorf("no file: %+v %v", r, err)
 	}
 }

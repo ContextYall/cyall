@@ -183,6 +183,34 @@ func FindRepoFile(dir string) (*RepoFile, error) {
 	}
 }
 
+// nearestRepoFile is the .cyall.toml closest to dir in the repository around it
+// ("" = none), including one FindRepoFile skips because of its owner or
+// permissions, or because the repository itself is another user's.
+func nearestRepoFile(dir string) string {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return ""
+	}
+	stop := searchBoundary(dir)
+	for d := dir; ; d = filepath.Dir(d) {
+		if exists(filepath.Join(d, ".git")) {
+			stop = d
+			break
+		}
+		if samePath(d, stop) && !samePath(d, dir) || filepath.Dir(d) == d {
+			break
+		}
+	}
+	for d := dir; ; d = filepath.Dir(d) {
+		if p := filepath.Join(d, RepoFileName); exists(p) && !isDirErr(p) {
+			return p
+		}
+		if samePath(d, stop) || filepath.Dir(d) == d {
+			return ""
+		}
+	}
+}
+
 // searchBoundary is the highest folder FindRepoFile may look in: the
 // nearest ancestor of dir (or dir) that holds a .git of ours, else the home folder
 // when dir is inside it, else dir itself.

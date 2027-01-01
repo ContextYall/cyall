@@ -141,7 +141,9 @@ const FromDefault = "default"
 //
 // A key never goes to a server just because a .cyall.toml names it. A saved
 // key is used only for its own profile's host, and CYALL_KEY, which isn't tied
-// to a server, only when something other than the file confirms the host.
+// to a server, only when something other than the file confirms the host. The
+// file can still name one of the user's own profiles, whose server then counts
+// as chosen.
 func Resolve(f *File, o Overrides, cwd string, needKey bool) (*Resolved, error) {
 	r := &Resolved{}
 	rf, err := FindRepoFile(cwd)
@@ -192,8 +194,9 @@ func Resolve(f *File, o Overrides, cwd string, needKey bool) (*Resolved, error) 
 	// The same address from a flag or the environment is still this
 	// repository's server.
 	ownServer := repoHost || (repo.Host != "" && sameHost(r.Host, repo.Host))
-	// The file's project is on the file's server. A profile named for another
-	// server brings its own.
+	// A profile named for another server than the file's brings its own
+	// project. --host and CYALL_HOST have none to bring, so they keep the
+	// file's: the server may be a copy of it.
 	repoProject := repo.Project
 	if named && repo.Host != "" && !ownServer && !sameHost(f.Profiles[r.Profile].Host, repo.Host) {
 		repoProject = ""
@@ -230,6 +233,13 @@ func Resolve(f *File, o Overrides, cwd string, needKey bool) (*Resolved, error) 
 	}
 	if r.Project == "" {
 		pick(&r.Project, &r.ProjectFrom, [2]string{prof.Project, profSrc})
+	}
+	if r.HostFrom == FromDefault {
+		// A file that was skipped may name this repository's server, so don't
+		// guess: CYALL_KEY could be for that one.
+		if p := nearestRepoFile(cwd); p != "" && (rf == nil || p != rf.Path) {
+			return nil, fmt.Errorf("%s was ignored, because it can't be read, belongs to another user or can be changed by anyone, so the server isn't known; fix its owner or permissions, or name the server with --host or CYALL_HOST", p)
+		}
 	}
 	h, err := NormalizeHost(r.Host)
 	if err != nil {
