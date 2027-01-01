@@ -24,7 +24,7 @@ Make a profile the current one.
 
 <!-- usage profile rename -->
 
-The saved key moves with the profile. A `.cyall.toml` that names the old profile doesn't change, so update it yourself.
+The saved key moves with the profile. A `.cyall.toml` with the old profile's name doesn't change, so update it yourself.
 
 ## rm
 

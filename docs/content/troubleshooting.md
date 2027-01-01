@@ -27,7 +27,15 @@ The key is mistyped, or it was revoked on the server. `cyall status` shows where
 
 There's no saved key for the profile in use. Run `cyall login`, or `cyall login --profile <name>` if the message names a profile. You can also set `CYALL_HOST`, `CYALL_PROJECT` and `CYALL_KEY`.
 
-If the message says a saved key is only sent to its own server, `--host` or `CYALL_HOST` points somewhere other than the profile's server. Remove it, or set `CYALL_KEY` for that server.
+If the message says a saved key is only sent to its own server, `--host`, `CYALL_HOST` or a `.cyall.toml` points somewhere other than the profile's server. Remove it, log in to that server, or set `CYALL_HOST` and `CYALL_KEY` for it.
+
+If it says no key is saved for the server this repository uses, run `cyall login` there. Check the address first: it comes from the repository's `.cyall.toml`.
+
+If it says `CYALL_KEY` isn't sent, only the `.cyall.toml` names your server. Set `CYALL_HOST` to the same address.
+
+## "No server is set, so cyall used https://contextyall.dev"
+
+Nothing named a server, and the hosted one doesn't know your key or your entry. If you use another server, set `CYALL_HOST`, or add its address to the repository with [`cyall init`](init.md).
 
 ## "couldn't save the key"
 

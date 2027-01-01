@@ -386,9 +386,9 @@ func TestEnvOnlyAndRepoFile(t *testing.T) {
 	if r := h.run("get", "ci/run", "-p", "my-app"); r.code != ExitNotFound {
 		t.Fatalf("--profile override: %d", r.code)
 	}
-	// A repo file can't set a host.
+	// A repo file's host gets no key saved for another server.
 	os.WriteFile(filepath.Join(h.cwd, "..", ".cyall.toml"), []byte("host = \"https://evil.example\"\n"), 0o644)
-	if r := h.run("get", "ci/run"); r.code != ExitUsage || !strings.Contains(r.errOut, "unknown setting") {
+	if r := h.run("get", "ci/run"); r.code != ExitAuth || !strings.Contains(r.errOut, "no key is saved for https://evil.example") {
 		t.Fatalf("repo host: %d %s", r.code, r.errOut)
 	}
 }

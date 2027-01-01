@@ -44,8 +44,9 @@ Use slashes to group entries, then list a group by its prefix. To change an entr
 
 ## Where to go next
 
-- [Profiles](profiles.md): use several projects or servers, and pin a repository to one of them.
-- [Link code to entries](links.md): point agents from a comment or `AGENTS.md` to the context behind the code.
+- [Set up a repository](init.md): name its server and project, and tell agents how to read its tags.
+- [Profiles](profiles.md): use several projects or servers, and switch between them.
+- [Link code to entries](links.md): point agents from a tag in a comment or `AGENTS.md` to the context behind the code.
 - [Scripts and agents](scripts.md): JSON output, exit codes and CI.
 - [Avoid overwriting changes](conflicts.md): make sure two writers never lose each other's work.
 - [Commands](get.md): every command, with its flags and examples.

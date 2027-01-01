@@ -32,7 +32,7 @@ var menu = []group{
 	{"Getting started", []string{"index", "install", "api-key"}},
 	{"Guides", []string{"profiles", "links", "conflicts", "scripts"}},
 	{"Entry commands", []string{"get", "put", "upsert", "edit", "ls", "rm"}},
-	{"Setup commands", []string{"login", "logout", "profile", "status", "waitlist", "completion", "version"}},
+	{"Setup commands", []string{"init", "login", "logout", "profile", "status", "waitlist", "completion", "version"}},
 	{"Reference", []string{"configuration", "exit-codes", "troubleshooting"}},
 }
 

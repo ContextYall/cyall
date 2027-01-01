@@ -12,6 +12,7 @@ cyall get prs/42 --meta
 cyall get roadmap -o roadmap.md
 cyall get config | jq .owner
 cyall get --id k3VbT9xQe7LmZ2Rd
+cyall get cyall://k3VbT9xQe7LmZ2Rd
 cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
 ```
 
@@ -50,11 +51,17 @@ The ID isn't a password: reading by ID needs an API key for the entry's project.
 
 `put`, `edit`, `upsert` and `rm` take a key, not an ID. `--id` needs `cyall` newer than 0.1.0 and a ContextY'all server 1.5.0 or later.
 
-## Read a link
+## Read a tag or a link
 
-A link to an entry is the server's address and the entry's ID. Put one in a code comment or an `AGENTS.md` file to point agents and people at context that isn't in the repository. [Link code to entries](links.md) is the full guide.
+`cyall://` and an entry's ID refer to the entry from a code comment or an `AGENTS.md` file. [Link code to entries](links.md) is the full guide. Pass the whole thing to `get`:
 
-Pass the whole link to `get`, in quotes if your shell needs them:
+```bash
+cyall get cyall://k3VbT9xQe7LmZ2Rd
+```
+
+It doesn't say which server the entry is on. `cyall` looks on the one in use, which the repository's [`.cyall.toml`](profiles.md#name-a-repositorys-server-and-project) can name. If there's no such entry, the message says which server and project it looked in.
+
+A web link has the server's address in it, and works too:
 
 ```bash
 cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
@@ -62,6 +69,6 @@ cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
 
 `https://cyall.dev/<id>` and `https://contextyall.dev/<id>` are the same link. For another ContextY'all server, use its own address.
 
-`cyall` only takes the ID from the link. A link can't change which server `cyall` uses: requests and your API key go to the one you're logged in to and nowhere else. If the link is for a different server, `get` stops with exit code 2 and sends nothing.
+`cyall` only takes the ID from the link. A link can't change which server `cyall` uses: requests and your API key go to the one in use and nowhere else. If the link is for a different server, `get` stops with exit code 2 and sends nothing.
 
-Links need `cyall` newer than 0.2.0 and a ContextY'all server 1.5.0 or later.
+Tags and links need `cyall` newer than 0.2.0 and a ContextY'all server 1.5.0 or later.

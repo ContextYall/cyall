@@ -29,9 +29,15 @@ type File struct {
 	Profiles map[string]Profile `toml:"profiles,omitempty"`
 }
 
-// RepoFile is a .cyall.toml. It may only name a profile or a project:
-// a committed file must never be able to point the CLI at another server.
+// DefaultHost is the hosted ContextY'all service. Commands use it when
+// nothing names a server.
+const DefaultHost = "https://contextyall.dev"
+
+// RepoFile is a .cyall.toml. Anyone who can commit to the repository can
+// change it, so a host in it picks where requests go but never brings a key
+// along: see Resolve.
 type RepoFile struct {
+	Host    string `toml:"host,omitempty"`
 	Profile string `toml:"profile,omitempty"`
 	Project string `toml:"project,omitempty"`
 	Path    string `toml:"-"`
@@ -203,13 +209,20 @@ func parseRepoFile(path string, data []byte) (*RepoFile, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	for k := range raw {
-		if k != "profile" && k != "project" {
-			return nil, fmt.Errorf("%s: unknown setting %q (only profile and project are allowed)", path, k)
+		if k != "host" && k != "profile" && k != "project" {
+			return nil, fmt.Errorf("%s: unknown setting %q (only host, project and profile are allowed)", path, k)
 		}
 	}
 	rf := &RepoFile{Path: path}
 	if err := toml.Unmarshal(data, rf); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if rf.Host != "" {
+		h, err := CheckRepoHost(rf.Host)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		rf.Host = h
 	}
 	if rf.Profile != "" && !ValidProfileName(rf.Profile) {
 		return nil, fmt.Errorf("%s: invalid profile name %q", path, rf.Profile)
@@ -218,6 +231,45 @@ func parseRepoFile(path string, data []byte) (*RepoFile, error) {
 		return nil, fmt.Errorf("%s: invalid project key %q", path, rf.Project)
 	}
 	return rf, nil
+}
+
+// plainHost is a host name or IP address with nothing to mistake it for
+// another: no look-alike letters from other scripts.
+var plainHost = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
+
+// CheckRepoHost normalizes a host for a .cyall.toml. It's stricter than
+// NormalizeHost, since the address is shown to people who didn't write it and
+// who decide from it whether to log in there: https://contextyall.dev@evil.example
+// is a user name on evil.example.
+func CheckRepoHost(h string) (string, error) {
+	h, err := NormalizeHost(h)
+	if err != nil {
+		return "", err
+	}
+	u, err := url.Parse(h)
+	if err != nil || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || !plainHost.MatchString(u.Hostname()) {
+		return "", errors.New("host must be a plain server address, such as https://context.example.com")
+	}
+	return h, nil
+}
+
+// RepoRoot is the folder a new .cyall.toml for dir belongs in: the top of the
+// enclosing repository, else dir itself.
+func RepoRoot(dir string) (string, error) {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	for d := dir; ; {
+		if g := filepath.Join(d, ".git"); exists(g) && ownedByMe(g) {
+			return d, nil
+		}
+		parent := filepath.Dir(d)
+		if parent == d {
+			return dir, nil
+		}
+		d = parent
+	}
 }
 
 func samePath(a, b string) bool {

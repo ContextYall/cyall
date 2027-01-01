@@ -31,15 +31,28 @@ cyall get roadmap -p my-app
 
 If `CYALL_PROJECT` or a `.cyall.toml` sets a project, that project still wins over the profile's. Add `--project` to override it too.
 
-## Pin a repository to a profile
+## Name a repository's server and project
 
-Commit a `.cyall.toml` file to a repository, and `cyall` uses that profile anywhere inside it:
+Commit a `.cyall.toml` file to a repository, and `cyall` uses its server and project anywhere inside it. [`cyall init`](init.md) writes one for you:
 
 ```toml
-profile = "my-app"
+host = "https://contextyall.dev"
+project = "my-app"
 ```
 
-The file may set only `profile` or `project`. It can't hold a key or a server, so a repository you clone can never send your key somewhere you didn't choose.
+`cyall` then uses the profile you saved for that server and project, whatever you called it. If you have more than one, it uses the current profile if that's one of them, and otherwise asks you to choose with `--profile`.
+
+`host` needs `cyall` newer than 0.2.0. Earlier versions refuse a file that has it, so wait until everyone who works in the repository has updated.
+
+The file can hold three settings, all optional:
+
+| Setting | What it does |
+| --- | --- |
+| `host` | The server. Without it, `cyall` uses your profile's server, or `https://contextyall.dev` if you have no profile. |
+| `project` | The project. |
+| `profile` | A profile to use by name. Everyone who works in the repository needs one with that name, so `host` and `project` are usually better. |
+
+It can't hold a key. A `host` that isn't a valid address stops `cyall`, rather than sending your request to another server.
 
 ### Where cyall looks for it
 
@@ -65,4 +78,8 @@ Key      cyall_Ab12Cd34Ef56Gh78_…  from credential store
 
 ## Keys stay with their server
 
-A profile's saved key is sent only to that profile's own server. If `--host` or `CYALL_HOST` points somewhere else, `cyall` won't send the key; set `CYALL_KEY` for that server.
+Anyone who can change a repository can change its `.cyall.toml`, so the file never decides where a key goes:
+
+- **A saved key is sent only to its own profile's server.** If `--host`, `CYALL_HOST` or a `.cyall.toml` points somewhere else, `cyall` won't send that key.
+- **`CYALL_KEY` isn't tied to a server.** If a `.cyall.toml` is the only thing that names yours, set `CYALL_HOST` to the same address, or `cyall` won't send the key. You don't need to for `https://contextyall.dev`.
+- **[`cyall login`](login.md#which-server-it-uses) asks first** when a repository names a server you've never logged in to.

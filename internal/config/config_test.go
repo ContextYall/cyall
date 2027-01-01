@@ -243,3 +243,114 @@ func TestRepoFileWritableByAnyoneIsIgnored(t *testing.T) {
 		t.Fatalf("own file ignored: %+v %v", rf, err)
 	}
 }
+
+// clearEnv keeps the developer's own settings out of a test.
+func clearEnv(t *testing.T) {
+	t.Helper()
+	keyring.MockInit()
+	t.Setenv("CYALL_CONFIG_DIR", t.TempDir())
+	for _, v := range []string{"CYALL_PROFILE", "CYALL_HOST", "CYALL_PROJECT", "CYALL_KEY"} {
+		t.Setenv(v, "")
+	}
+}
+
+func testKey(c string) string {
+	return "cyall_" + strings.Repeat(c, 16) + "_" + strings.Repeat(c, 43)
+}
+
+func TestRepoHost(t *testing.T) {
+	const own, hosted = "https://ctx.example.com", DefaultHost
+	all := map[string]Profile{
+		"app":    {Host: hosted, Project: "app"},
+		"own":    {Host: own, Project: "app"},
+		"own-2":  {Host: own, Project: "two"},
+		"own-2b": {Host: own, Project: "two"},
+	}
+	for name, c := range map[string]struct {
+		file, current      string
+		flags              Overrides
+		env                map[string]string
+		profile, host, key string // key: the profile whose key is used, or "env"
+		note               string
+	}{
+		"saved profile for the host":      {file: "host='" + own + "'\nproject='app'", current: "app", profile: "own", host: own, key: "own"},
+		"hosted, named":                   {file: "host='" + hosted + "'\nproject='app'", current: "own", profile: "app", host: hosted, key: "app"},
+		"current profile fits":            {file: "host='" + own + "'", current: "own-2", profile: "own-2", host: own, key: "own-2"},
+		"two fit":                         {file: "host='" + own + "'\nproject='two'", current: "app", host: own, note: "own-2, own-2b"},
+		"two fit, one current":            {file: "host='" + own + "'\nproject='two'", current: "own-2b", profile: "own-2b", host: own, key: "own-2b"},
+		"none fits":                       {file: "host='https://evil.example'\nproject='app'", current: "app", host: "https://evil.example", note: "no key is saved"},
+		"its profile is for another host": {file: "host='https://evil.example'\nprofile='app'", current: "app", profile: "app", host: "https://evil.example", note: "only sent to " + hosted},
+		"its profile is missing":          {file: "host='" + own + "'\nprofile='gone'\nproject='app'", current: "app", profile: "own", host: own, key: "own"},
+		"--profile wins":                  {file: "host='" + own + "'", flags: Overrides{Profile: "app"}, profile: "app", host: hosted, key: "app"},
+		"--host wins":                     {file: "host='" + own + "'", current: "app", flags: Overrides{Host: hosted}, profile: "app", host: hosted, key: "app"},
+		"CYALL_KEY, file's host":          {file: "host='" + own + "'\nproject='app'", current: "own", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "own", host: own, note: "CYALL_HOST"},
+		"CYALL_KEY, same CYALL_HOST":      {file: "host='" + own + "'", env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_HOST": own}, host: own, key: "env"},
+		"CYALL_KEY, hosted in the file":   {file: "host='" + hosted + "'\nproject='app'", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, key: "env"},
+		"CYALL_KEY, no host":              {env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_PROJECT": "app"}, host: hosted, key: "env"},
+		"nothing set":                     {host: hosted},
+	} {
+		t.Run(name, func(t *testing.T) {
+			clearEnv(t)
+			for p := range all {
+				SetKey(p, testKey(string(rune('A'+len(p)))))
+			}
+			keys := map[string]string{"env": testKey("Z"), "": ""}
+			for p := range all {
+				keys[p] = testKey(string(rune('A' + len(p))))
+			}
+			for k, v := range c.env {
+				t.Setenv(k, v)
+			}
+			dir := t.TempDir()
+			if c.file != "" {
+				os.WriteFile(filepath.Join(dir, RepoFileName), []byte(c.file), 0o644)
+			}
+			r, err := Resolve(&File{Current: c.current, Profiles: all}, c.flags, dir, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Profile != c.profile || r.Host != c.host || r.Key != keys[c.key] || (c.note == "") != (r.KeyNote == "") || !strings.Contains(r.KeyNote, c.note) {
+				t.Errorf("got %+v", r)
+			}
+		})
+	}
+}
+
+// A repository that names a profile this machine lacks, and no host, may mean
+// any server: don't guess the hosted one and send it CYALL_KEY.
+func TestMissingRepoProfileDoesNotFallBack(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("CYALL_KEY", testKey("Z"))
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, RepoFileName), []byte("profile='gone'\nproject='app'"), 0o644)
+	if r, err := Resolve(&File{}, Overrides{}, dir, true); err == nil {
+		t.Fatalf("got %+v", r)
+	}
+}
+
+func TestCheckRepoHost(t *testing.T) {
+	for in, want := range map[string]string{
+		"ctx.example.com":                 "https://ctx.example.com",
+		"https://ctx.example.com:8443/a/": "https://ctx.example.com:8443/a",
+		"http://localhost:3000":           "http://localhost:3000",
+		"http://[::1]:3000":               "http://[::1]:3000",
+	} {
+		if got, err := CheckRepoHost(in); err != nil || got != want {
+			t.Errorf("%s: %q %v", in, got, err)
+		}
+	}
+	for _, in := range []string{
+		"https://contextyall.dev@evil.example", "https://ctx.example.com?x", "https://ctx.example.com#x",
+		"https://с.example.com", "http://ctx.example.com", "not a host", testKey("A"),
+	} {
+		if got, err := CheckRepoHost(in); err == nil {
+			t.Errorf("accepted %s as %s", in, got)
+		}
+		// One that's set but wrong stops cyall. It doesn't fall back.
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, RepoFileName), []byte("host = '"+in+"'\n"), 0o644)
+		if _, err := Resolve(&File{}, Overrides{}, dir, false); err == nil {
+			t.Errorf("a file with %s was accepted", in)
+		}
+	}
+}
