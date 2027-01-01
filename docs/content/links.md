@@ -140,10 +140,10 @@ Before you delete an entry, search for its ID in each repository that might link
 git grep -n k3VbT9xQe7LmZ2Rd
 ```
 
-To check every link in a repository, try to read each one. Run this from the top folder too. If you use another ContextY'all server, put its address in the pattern:
+To check every link in a repository, try to read each one. Run this from the top folder too. If you use another ContextY'all server, put its address in place of `cyall\.dev` in the pattern:
 
 ```bash
-git grep -hoE 'https://(cyall|contextyall)\.dev/[A-Za-z0-9]{16}' | sort -u | while read -r link; do
+git grep -hoE 'https://(cyall\.dev/[A-Za-z0-9]+|contextyall\.dev/[A-Za-z0-9]{16,})' | sort -u | while read -r link; do
   cyall get "$link" > /dev/null || echo "Can't read $link"
 done
 ```
