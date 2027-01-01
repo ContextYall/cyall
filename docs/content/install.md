@@ -64,6 +64,12 @@ With Go 1.26 or later:
 go install github.com/ContextYall/cyall/cmd/cyall@latest
 ```
 
+That address needs `cyall` newer than 0.3.0. For 0.3.0, the module has its earlier name:
+
+```bash
+go install github.com/DrewAPicture/cyall-cli/cmd/cyall@v0.3.0
+```
+
 ## Check that it works
 
 ```console
