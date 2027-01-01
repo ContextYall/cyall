@@ -568,7 +568,8 @@ func printResolved(a *App, r *config.Resolved) error {
 		if from != "" {
 			from = "from " + from
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\n", label, val, from)
+		// A cloned repository's .cyall.toml can supply these.
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", label, safeLine(val), safeLine(from))
 	}
 	row("Profile", r.Profile, r.ProfileFrom)
 	row("Host", r.Host, r.HostFrom)
@@ -578,7 +579,7 @@ func printResolved(a *App, r *config.Resolved) error {
 		return err
 	}
 	if r.KeyNote != "" {
-		fmt.Fprintf(a.Out, "\nNo key: %s.\n", r.KeyNote)
+		fmt.Fprintf(a.Out, "\nNo key: %s.\n", safeLine(r.KeyNote))
 	}
 	return nil
 }

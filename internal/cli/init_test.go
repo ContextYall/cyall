@@ -301,3 +301,54 @@ func TestGuideShowsAgentsBlock(t *testing.T) {
 		t.Errorf("docs/content/links.md doesn't have this text:\n%s", want)
 	}
 }
+
+// Commands would keep using the named profile's key for the new project.
+func TestInitRefusesProfileForAnotherProject(t *testing.T) {
+	h := newHarness(t)
+	h.login(rwKey)
+	h.repo()
+	h.write(".cyall.toml", "profile = \"my-app\"\n")
+	if r := h.run("init", "--project", "other"); r.code != ExitUsage || !strings.Contains(r.errOut, "remove its profile line") || h.file(".cyall.toml") != "profile = \"my-app\"\n" || h.file("AGENTS.md") != "" {
+		t.Errorf("%+v", r)
+	}
+	if r := h.run("init"); r.code != 0 || !strings.Contains(h.file(".cyall.toml"), "project = \"my-app\"") {
+		t.Errorf("same project: %+v", r)
+	}
+}
+
+func TestInitLinksThatAreFine(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links need extra rights on Windows")
+	}
+	h := newHarness(t)
+	h.login(rwKey)
+	h.repo()
+	// init wouldn't change CLAUDE.md here, so where it leads doesn't matter.
+	out := filepath.Join(t.TempDir(), "shared.md")
+	os.WriteFile(out, []byte("mine\n"), 0o644)
+	h.write("AGENTS.md", "# Ours\n")
+	os.Symlink(out, filepath.Join(h.cwd, "CLAUDE.md"))
+	r := h.run("init")
+	if b, _ := os.ReadFile(out); r.code != 0 || !strings.Contains(h.file("AGENTS.md"), blockStart) || string(b) != "mine\n" {
+		t.Errorf("CLAUDE.md leads out: %+v", r)
+	}
+	// A package with its own .cyall.toml may share a file with the top folder.
+	h.write("shared.md", "# Shared\n")
+	top := h.cwd
+	h.cwd = filepath.Join(top, "pkg")
+	os.Mkdir(h.cwd, 0o755)
+	h.write(".cyall.toml", "project = \"my-app\"\n")
+	os.Symlink(filepath.Join("..", "shared.md"), filepath.Join(h.cwd, "AGENTS.md"))
+	if r = h.run("init"); r.code != 0 || !strings.Contains(h.file("AGENTS.md"), blockStart) {
+		t.Errorf("link to the top folder: %+v", r)
+	}
+}
+
+// A cloned repository's file can't send control characters to the terminal.
+func TestProfileShowHidesControlCharacters(t *testing.T) {
+	h := newHarness(t)
+	h.write(".cyall.toml", "host = \"https://evil.example/\\u009b2J\"\n")
+	if r := h.run("profile", "show"); r.code != 0 || strings.Contains(r.out, "\u009b") || strings.Count(r.out, "<U+009B>") != 2 {
+		t.Errorf("%+v", r)
+	}
+}

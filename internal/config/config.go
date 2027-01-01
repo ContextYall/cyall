@@ -260,18 +260,20 @@ func CheckRepoHost(h string) (string, error) {
 }
 
 // RepoRoot is the folder a new .cyall.toml for dir belongs in: the top of the
-// enclosing repository, else dir itself.
+// enclosing repository, else dir itself. Like FindRepoFile, it doesn't look
+// above the home folder: a file up there would never be read.
 func RepoRoot(dir string) (string, error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
 		return "", err
 	}
+	home, _ := os.UserHomeDir()
 	for d := dir; ; {
 		if g := filepath.Join(d, ".git"); exists(g) && ownedByMe(g) {
 			return d, nil
 		}
 		parent := filepath.Dir(d)
-		if parent == d {
+		if parent == d || (home != "" && samePath(d, home)) {
 			return dir, nil
 		}
 		d = parent

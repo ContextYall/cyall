@@ -356,3 +356,22 @@ func TestCheckRepoHost(t *testing.T) {
 		}
 	}
 }
+
+// FindRepoFile never looks above the home folder, so a new file can't go there.
+func TestRepoRootStopsAtHome(t *testing.T) {
+	outer := t.TempDir()
+	home := filepath.Join(outer, "home")
+	proj := filepath.Join(home, "proj")
+	sub := filepath.Join(proj, "sub")
+	os.MkdirAll(sub, 0o755)
+	os.Mkdir(filepath.Join(outer, ".git"), 0o755)
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if got, err := RepoRoot(sub); err != nil || got != sub {
+		t.Errorf("no repository in home: %s %v", got, err)
+	}
+	os.Mkdir(filepath.Join(proj, ".git"), 0o755)
+	if got, err := RepoRoot(sub); err != nil || got != proj {
+		t.Errorf("repository in home: %s %v", got, err)
+	}
+}
