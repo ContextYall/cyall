@@ -52,11 +52,7 @@ The ID isn't a password: reading by ID needs an API key for the entry's project.
 
 ## Read a link
 
-A link to an entry is the server's address and the entry's ID. Put one in a code comment or an `AGENTS.md` file to point agents and people at context that isn't in the repository:
-
-```js
-// Read before changing this limit: https://cyall.dev/k3VbT9xQe7LmZ2Rd
-```
+A link to an entry is the server's address and the entry's ID. Put one in a code comment or an `AGENTS.md` file to point agents and people at context that isn't in the repository. [Link code to entries](links.md) is the full guide.
 
 Pass the whole link to `get`, in quotes if your shell needs them:
 
@@ -67,7 +63,5 @@ cyall get https://cyall.dev/k3VbT9xQe7LmZ2Rd
 `https://cyall.dev/<id>` and `https://contextyall.dev/<id>` are the same link. For another ContextY'all server, use its own address.
 
 `cyall` only takes the ID from the link. A link can't change which server `cyall` uses: requests and your API key go to the one you're logged in to and nowhere else. If the link is for a different server, `get` stops with exit code 2 and sends nothing.
-
-In a public repository, the words around the link are public too. Say when to read the entry, not what's in it.
 
 Links need `cyall` newer than 0.2.0 and a ContextY'all server 1.5.0 or later.

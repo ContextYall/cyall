@@ -30,7 +30,7 @@ type group struct {
 // no page, fails the build.
 var menu = []group{
 	{"Getting started", []string{"index", "install", "api-key"}},
-	{"Guides", []string{"profiles", "conflicts", "scripts"}},
+	{"Guides", []string{"profiles", "links", "conflicts", "scripts"}},
 	{"Entry commands", []string{"get", "put", "upsert", "edit", "ls", "rm"}},
 	{"Setup commands", []string{"login", "logout", "profile", "status", "waitlist", "completion", "version"}},
 	{"Reference", []string{"configuration", "exit-codes", "troubleshooting"}},
@@ -40,6 +40,7 @@ var menu = []group{
 var navTitles = map[string]string{
 	"index":     "Overview",
 	"install":   "Install",
+	"links":     "Link from code",
 	"conflicts": "Avoid overwrites",
 }
 

@@ -4,6 +4,8 @@ Delete one or more entries. This can't be undone.
 
 <!-- usage rm -->
 
+Deleting an entry also [breaks every link to it](links.md#keep-links-working), even if you create it again. To change an entry, use [`put`](put.md) or [`edit`](edit.md).
+
 ## Examples
 
 ```bash

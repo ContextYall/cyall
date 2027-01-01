@@ -14,7 +14,7 @@ export CYALL_KEY="$MY_CI_SECRET"
 cyall get roadmap
 ```
 
-Give an agent that only needs to read a read-only key.
+Give an agent that only needs to read a read-only key. To point agents at the right entries from your code, see [Link code to entries](links.md).
 
 ## Pipe data in and out
 
