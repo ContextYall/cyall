@@ -234,13 +234,14 @@ func Resolve(f *File, o Overrides, cwd string, needKey bool) (*Resolved, error) 
 	}
 
 	if k := strings.TrimSpace(os.Getenv("CYALL_KEY")); k != "" {
-		// With no current profile, or one for DefaultHost, CYALL_KEY would go to
-		// DefaultHost without the file too, so a file that names it changes
-		// nothing. A current profile for another server means the key may be
-		// for that one.
-		cur := f.Profiles[f.Current].Host
-		hosted := sameHost(r.Host, DefaultHost) && (cur == "" || sameHost(cur, DefaultHost))
-		if repoHost && !hosted {
+		// Without the file, CYALL_KEY would go to the current profile's server,
+		// or to DefaultHost with no current profile. A file that names the same
+		// one changes nothing; any other needs CYALL_HOST to confirm it.
+		without := DefaultHost
+		if f.Current != "" {
+			without = f.Profiles[f.Current].Host
+		}
+		if repoHost && !sameHost(r.Host, without) {
 			r.KeyNote = fmt.Sprintf("CYALL_KEY isn't sent to %s, because only %s names that server; if the key is for it, set CYALL_HOST to the same address", r.Host, r.HostFrom)
 			return r, nil
 		}

@@ -283,13 +283,14 @@ func TestRepoHost(t *testing.T) {
 		"its profile is missing":          {file: "host='" + own + "'\nprofile='gone'\nproject='app'", current: "app", profile: "own", host: own, key: "own"},
 		"--profile wins":                  {file: "host='" + own + "'", flags: Overrides{Profile: "app"}, profile: "app", host: hosted, key: "app"},
 		"--host wins":                     {file: "host='" + own + "'", current: "app", flags: Overrides{Host: hosted}, profile: "app", host: hosted, key: "app"},
-		"CYALL_KEY, file's host":          {file: "host='" + own + "'\nproject='app'", current: "own", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "own", host: own, note: "CYALL_HOST"},
-		"CYALL_KEY, same CYALL_HOST":      {file: "host='" + own + "'", env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_HOST": own}, host: own, key: "env"},
-		"CYALL_KEY, hosted in the file":   {file: "host='" + hosted + "'\nproject='app'", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, key: "env"},
+		"CYALL_KEY, file's host":          {file: "host='" + own + "'\nproject='app'", current: "app", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "own", host: own, note: "CYALL_HOST"},
+		"CYALL_KEY, file agrees with the current profile":          {file: "host='" + own + "'\nproject='app'", current: "own", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "own", host: own, key: "env"},
+		"CYALL_KEY, same CYALL_HOST":                               {file: "host='" + own + "'", env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_HOST": own}, host: own, key: "env"},
+		"CYALL_KEY, hosted in the file":                            {file: "host='" + hosted + "'\nproject='app'", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, key: "env"},
 		"CYALL_KEY, hosted in the file, current profile elsewhere": {file: "host='" + hosted + "'\nproject='app'", current: "own", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, note: "CYALL_HOST"},
 		"CYALL_KEY, hosted in the file, current profile hosted":    {file: "host='" + hosted + "'\nproject='app'", current: "app", env: map[string]string{"CYALL_KEY": testKey("Z")}, profile: "app", host: hosted, key: "env"},
-		"CYALL_KEY, no host": {env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_PROJECT": "app"}, host: hosted, key: "env"},
-		"nothing set":        {host: hosted},
+		"CYALL_KEY, no host":                                       {env: map[string]string{"CYALL_KEY": testKey("Z"), "CYALL_PROJECT": "app"}, host: hosted, key: "env"},
+		"nothing set":                                              {host: hosted},
 	} {
 		t.Run(name, func(t *testing.T) {
 			clearEnv(t)
