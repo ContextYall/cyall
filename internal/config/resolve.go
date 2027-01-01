@@ -315,8 +315,9 @@ func (f *File) profileFor(host, project string) (name, from, note string) {
 // SameHost reports whether two addresses name the same server.
 func SameHost(a, b string) bool { return sameHost(a, b) }
 
-// sameHost compares two hosts after normalizing them. A host that doesn't
-// normalize matches nothing.
+// sameHost compares two hosts after normalizing them, ignoring letter case
+// except in a path, where /Team and /team can be different servers. A host
+// that doesn't normalize matches nothing.
 func sameHost(a, b string) bool {
 	na, err := NormalizeHost(a)
 	if err != nil {
@@ -326,5 +327,12 @@ func sameHost(a, b string) bool {
 	if err != nil {
 		return false
 	}
-	return strings.EqualFold(na, nb)
+	return lowerHost(na) == lowerHost(nb)
+}
+
+// lowerHost puts a normalized host's scheme and host name in lower case.
+func lowerHost(h string) string {
+	scheme, rest, _ := strings.Cut(h, "://")
+	name, path, _ := strings.Cut(rest, "/")
+	return strings.ToLower(scheme+"://"+name) + "/" + path
 }

@@ -52,7 +52,7 @@ The file can hold three settings, all optional:
 | `project` | The project. |
 | `profile` | A profile to use by name. Everyone who works in the repository needs one with that name, so `host` and `project` are usually better. |
 
-It can't hold a key. A `host` that isn't a valid address stops `cyall`, rather than sending your request to another server.
+It can't hold a key. A `host` that isn't a valid address stops `cyall`, rather than sending your request to another server. An empty one counts as not set.
 
 ### Where cyall looks for it
 

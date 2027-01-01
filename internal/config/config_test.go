@@ -296,12 +296,10 @@ func TestRepoHost(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			clearEnv(t)
-			for p := range all {
-				SetKey(p, testKey(string(rune('A'+len(p)))))
-			}
 			keys := map[string]string{"env": testKey("Z"), "": ""}
 			for p := range all {
-				keys[p] = testKey(string(rune('A' + len(p))))
+				keys[p] = testKey(string(rune('A' + len(keys))))
+				SetKey(p, keys[p])
 			}
 			for k, v := range c.env {
 				t.Setenv(k, v)
@@ -429,5 +427,23 @@ func TestIgnoredRepoFileStopsDefaultHost(t *testing.T) {
 	os.Remove(p)
 	if r, err := Resolve(&File{}, Overrides{}, sub, true); err != nil || r.Host != DefaultHost {
 		t.Errorf("no file: %+v %v", r, err)
+	}
+}
+
+func TestSameHost(t *testing.T) {
+	const a = "https://ctx.example.com/Team"
+	for b, want := range map[string]bool{
+		a:                               true,
+		"https://CTX.example.com/Team/": true,
+		"https://ctx.example.com/team":  false,
+		"https://ctx.example.com":       false,
+		"not a host":                    false,
+	} {
+		if sameHost(a, b) != want {
+			t.Errorf("%s: want %v", b, want)
+		}
+	}
+	if !sameHost("https://CTX.example.com", "https://ctx.example.com/") {
+		t.Error("letter case in the host name matters")
 	}
 }
