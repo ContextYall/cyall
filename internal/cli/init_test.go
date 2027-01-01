@@ -352,3 +352,34 @@ func TestProfileShowHidesControlCharacters(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 }
+
+// --profile names a server and project too, so init can't ignore it or pair
+// its server with the file's project.
+func TestInitProfileDisagreesWithFile(t *testing.T) {
+	h := newHarness(t)
+	h.login(rwKey)
+	h.repo()
+	for _, before := range []string{
+		"host = \"https://other.example\"\nproject = \"my-app\"\n",
+		"host = \"https://other.example\"\nproject = \"two\"\n",
+		"project = \"two\"\n",
+	} {
+		h.write(".cyall.toml", before)
+		if r := h.run("init", "--profile", "my-app"); r.code != ExitUsage || !strings.Contains(r.errOut, "edit the file") || h.file(".cyall.toml") != before || h.file("AGENTS.md") != "" {
+			t.Errorf("%q: %+v", before, r)
+		}
+	}
+	h.write(".cyall.toml", "project = \"my-app\"\n")
+	if r := h.run("init", "--profile", "my-app"); r.code != 0 || !strings.Contains(h.file(".cyall.toml"), h.srv.URL) {
+		t.Errorf("same project: %+v", r)
+	}
+}
+
+// cyall refuses plain http except on this machine, so the curl line must too.
+func TestAgentsBlockRefusesPlainHTTP(t *testing.T) {
+	for host, want := range map[string]bool{DefaultHost: true, "https://own.example": true, "http://localhost:3000": false} {
+		if got := strings.Contains(agentsBlock(host, "my-app"), "--proto '=https' "); got != want {
+			t.Errorf("%s: https only is %v", host, got)
+		}
+	}
+}

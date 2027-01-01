@@ -24,7 +24,7 @@ On a terminal, `init` asks for the server and the project. Press Enter to take t
 
 Then it writes two files at the top of the repository. Commit both. Neither holds a key.
 
-- **`.cyall.toml`** names the [server and project](profiles.md#name-a-repositorys-server-and-project). Settings that are already there stay as they are. To change one, edit the file. If it names a `profile` you have for another server or project, `init` stops and asks you to remove that line.
+- **`.cyall.toml`** names the [server and project](profiles.md#name-a-repositorys-server-and-project). Settings that are already there stay as they are. To change one, edit the file: `init` stops if `--host`, `--project` or `--profile` is for a different one. If it names a `profile` you have for another server or project, `init` stops and asks you to remove that line.
 - **`AGENTS.md`** gets a short part on what the [tags](links.md) mean and how to read one. If you have a `CLAUDE.md` and no `AGENTS.md`, it goes there instead. `--no-agents` leaves both alone.
 
 The part for agents sits between two comment lines, `cyall:start` and `cyall:end`. Run `init` again after you update `cyall` to refresh it. Anything you change between those lines is replaced, so put your own rules outside them. If the file already explains `CYALL:` tags in its own words, `init` doesn't touch it.
