@@ -346,6 +346,7 @@ func TestCheckRepoHost(t *testing.T) {
 	for _, in := range []string{
 		"https://contextyall.dev@evil.example", "https://ctx.example.com?x", "https://ctx.example.com#x",
 		"https://с.example.com", "http://ctx.example.com", "not a host", testKey("A"),
+		"https://ctx.example.com/\u009b2J", "https://ctx.example.com/\u202emoc", "https://ctx.example.com/ (a b)",
 	} {
 		if got, err := CheckRepoHost(in); err == nil {
 			t.Errorf("accepted %s as %s", in, got)

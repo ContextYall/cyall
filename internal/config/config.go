@@ -246,14 +246,17 @@ var plainHost = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
 // CheckRepoHost normalizes a host for a .cyall.toml. It's stricter than
 // NormalizeHost, since the address is shown to people who didn't write it and
 // who decide from it whether to log in there: https://contextyall.dev@evil.example
-// is a user name on evil.example.
+// is a user name on evil.example. The path may only hold visible ASCII too, so
+// the address can't carry a control character to a terminal, or one that
+// changes the order the text is shown in.
 func CheckRepoHost(h string) (string, error) {
 	h, err := NormalizeHost(h)
 	if err != nil {
 		return "", err
 	}
+	hidden := strings.ContainsFunc(h, func(r rune) bool { return r <= ' ' || r > '~' })
 	u, err := url.Parse(h)
-	if err != nil || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || !plainHost.MatchString(u.Hostname()) {
+	if err != nil || hidden || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || !plainHost.MatchString(u.Hostname()) {
 		return "", errors.New("host must be a plain server address, such as https://context.example.com")
 	}
 	return h, nil

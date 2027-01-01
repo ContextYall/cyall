@@ -344,12 +344,19 @@ func TestInitLinksThatAreFine(t *testing.T) {
 	}
 }
 
-// A cloned repository's file can't send control characters to the terminal.
-func TestProfileShowHidesControlCharacters(t *testing.T) {
+// A cloned repository's file can't send control characters to the terminal:
+// --json and --verbose would print the address as it is.
+func TestRepoHostWithControlCharacters(t *testing.T) {
 	h := newHarness(t)
 	h.write(".cyall.toml", "host = \"https://evil.example/\\u009b2J\"\n")
-	if r := h.run("profile", "show"); r.code != 0 || strings.Contains(r.out, "\u009b") || strings.Count(r.out, "<U+009B>") != 2 {
-		t.Errorf("%+v", r)
+	for _, args := range [][]string{{"profile", "show"}, {"profile", "show", "--json"}, {"status", "--verbose"}, {"init", "--project", "my-app"}} {
+		if r := h.run(args...); r.code != ExitUsage || strings.Contains(r.out+r.errOut, "\u009b") {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	h.write(".cyall.toml", "")
+	if r := h.run("profile", "show", "--host", "https://ctx.example.com/\u009b2J"); r.code != 0 || strings.Contains(r.out, "\u009b") || !strings.Contains(r.out, "<U+009B>") {
+		t.Errorf("--host: %+v", r)
 	}
 }
 
