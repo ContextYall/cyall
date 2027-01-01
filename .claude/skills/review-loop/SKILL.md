@@ -1,6 +1,6 @@
 ---
 name: review-loop
-description: Run a cyall PR through the review loop (this repo only). Each round uses the code-review skill, then fixes important findings, and rounds repeat until one comes back clean. Then merge. Use on every PR into main, and when asked to "run it through the review loop" or to review, fix and merge a cyall-cli PR.
+description: Run a cyall PR through the review loop (this repo only). Each round uses the code-review skill, then fixes important findings, and rounds repeat until one comes back clean. Then merge. Use on every PR into main, and when asked to "run it through the review loop" or to review, fix and merge a cyall PR.
 ---
 
 # The review loop
