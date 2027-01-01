@@ -72,7 +72,7 @@ Opening one never shows the entry. It explains how to read the entry with an API
 
 ## Tell agents what the tags mean
 
-Most coding agents read `AGENTS.md` when they start work, so a short rule there tells them what to do with a tag. `cyall init` adds this one, with your project in the `curl` line:
+Most coding agents read `AGENTS.md` when they start work, so a short rule there tells them what to do with a tag. `cyall init` adds the one below, with your project in the `curl` line. If you change the server or project in `.cyall.toml`, [run it again](init.md#what-it-does) to update that line.
 
 ```markdown
 ## Stored context

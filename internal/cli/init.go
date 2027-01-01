@@ -21,15 +21,16 @@ const (
 	blockEnd   = "<!-- cyall:end -->"
 )
 
-// agentsBlock tells agents what cyall:// tags are. It names no server, so that
-// .cyall.toml stays the only place to change one, and the plain HTTP form
-// takes its server from CYALL_HOST: an agent following it mustn't send
-// CYALL_KEY to an address just because a file in the repository has it. Only a
-// project on DefaultHost falls back to it: anywhere else, curl doesn't run
-// without CYALL_HOST, since the key isn't for DefaultHost. --proto-default is
-// for a CYALL_HOST with no https://, which cyall accepts too: curl would send
-// the key over plain http. --proto refuses one with http://, as cyall does,
-// unless the project's own server is on this machine and uses it.
+// agentsBlock tells agents what cyall:// tags are. Only the plain HTTP form
+// depends on the server and project, so init has to run again when .cyall.toml
+// changes. That form takes its server from CYALL_HOST: an agent following it
+// mustn't send CYALL_KEY to an address just because a file in the repository
+// has it. Only a project on DefaultHost falls back to it: anywhere else, curl
+// doesn't run without CYALL_HOST, since the key isn't for DefaultHost.
+// --proto-default is for a CYALL_HOST with no https://, which cyall accepts
+// too: curl would send the key over plain http. --proto refuses one with
+// http://, as cyall does, unless the project's own server is on this machine
+// and uses it.
 func agentsBlock(host, project string) string {
 	server := "${CYALL_HOST:?set CYALL_HOST}"
 	if config.SameHost(host, DefaultHost) {
@@ -73,7 +74,8 @@ profile. Without a terminal, it uses the ones in use.
 The files go at the top of the repository, or in the current folder outside
 one. Settings a .cyall.toml already has stay as they are. The text for agents
 goes in AGENTS.md, or in CLAUDE.md if that's the only one of the two you have,
-and running init again updates it. --no-agents leaves those files alone.
+and running init again updates it: do that after you change .cyall.toml.
+--no-agents leaves those files alone.
 
 Last, init checks the server and your key. A problem there is only reported:
 the files are already written.`,
@@ -162,10 +164,10 @@ the files are already written.`,
 // the rest, and a terminal is asked about anything still open.
 func (a *App) initSettings(repo *config.RepoFile) (host, project string, err error) {
 	if repo.Host != "" && a.host != "" && !config.SameHost(repo.Host, a.host) {
-		return "", "", usageErr(fmt.Sprintf("%s already names the server %s: edit the file to change it", repo.Path, repo.Host))
+		return "", "", usageErr(fmt.Sprintf("%s already names the server %s: edit the file to change it, then run cyall init again", repo.Path, repo.Host))
 	}
 	if repo.Project != "" && a.project != "" && repo.Project != a.project {
-		return "", "", usageErr(fmt.Sprintf("%s already names the project %s: edit the file to change it", repo.Path, repo.Project))
+		return "", "", usageErr(fmt.Sprintf("%s already names the project %s: edit the file to change it, then run cyall init again", repo.Path, repo.Project))
 	}
 	r, f, err := a.resolve(false)
 	if err != nil {
@@ -183,7 +185,7 @@ func (a *App) initSettings(repo *config.RepoFile) (host, project string, err err
 		if repo.Host != "" {
 			has = append(has, "the server "+repo.Host)
 		}
-		return "", "", usageErr(fmt.Sprintf("%s already names %s, but profile %s is for project %s on %s: edit the file to change it", repo.Path, strings.Join(has, " and "), a.profile, p.Project, p.Host))
+		return "", "", usageErr(fmt.Sprintf("%s already names %s, but profile %s is for project %s on %s: edit the file to change it, then run cyall init again", repo.Path, strings.Join(has, " and "), a.profile, p.Project, p.Host))
 	}
 	host, project = repo.Host, repo.Project
 	askHost, askProject := false, false

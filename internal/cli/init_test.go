@@ -147,9 +147,25 @@ func TestInitAsks(t *testing.T) {
 	}
 	// What's there isn't changed without saying so.
 	for _, args := range [][]string{{"init", "--project", "other"}, {"init", "--host", "https://other.example"}} {
-		if r = h.run(args...); r.code != ExitUsage || !strings.Contains(r.errOut, "edit the file") {
+		if r = h.run(args...); r.code != ExitUsage || !strings.Contains(r.errOut, "edit the file to change it, then run cyall init again") {
 			t.Errorf("%v: %+v", args, r)
 		}
+	}
+}
+
+// The curl line holds the project, and the hosted server as a fallback, so
+// running init again after an edit to .cyall.toml must replace both.
+func TestInitAgainAfterServerChange(t *testing.T) {
+	h := newHarness(t)
+	h.repo()
+	h.http = &http.Client{Transport: &rerouted{to: strings.TrimPrefix(h.srv.URL, "http://")}}
+	if r := h.run("init", "--host", DefaultHost, "--project", "one"); r.code != 0 || !strings.Contains(h.file("AGENTS.md"), "${CYALL_HOST:-"+DefaultHost+"}/v1/projects/one/") {
+		t.Fatalf("%+v\n%s", r, h.file("AGENTS.md"))
+	}
+	h.write(".cyall.toml", "host = \"https://own.example\"\nproject = \"two\"\n")
+	r := h.run("init")
+	if a := h.file("AGENTS.md"); r.code != 0 || strings.Contains(a, DefaultHost) || !strings.Contains(a, "${CYALL_HOST:?set CYALL_HOST}/v1/projects/two/") {
+		t.Errorf("%+v\n%s", r, a)
 	}
 }
 
