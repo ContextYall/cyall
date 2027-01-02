@@ -11,7 +11,7 @@ name: Release
 #
 # Either way GoReleaser builds every target, creates the GitHub release
 # (archives, checksums.txt, install.sh) and, for a stable version, updates
-# the Homebrew cask in DrewAPicture/homebrew-tap. A tag pushed by this job
+# the Homebrew cask in ContextYall/homebrew-tap. A tag pushed by this job
 # doesn't start the workflow again (GitHub doesn't trigger workflows from
 # GITHUB_TOKEN), so each release runs once.
 on:

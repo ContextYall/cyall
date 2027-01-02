@@ -5,7 +5,7 @@ Homebrew is the quickest way on macOS and Linux. There's also an install script,
 ## Homebrew
 
 ```bash big
-brew install drewapicture/tap/cyall
+brew install contextyall/tap/cyall
 ```
 
 Then add your API key. `cyall` asks for your server first, then the key:
