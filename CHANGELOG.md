@@ -11,7 +11,7 @@ Notable changes to `cyall`, newest first. Each release adds a section headed `##
 - `cyall login` suggests the repository's server, and asks whether you trust it if you have never logged in to it.
 - **Changed:** with no server set anywhere, `cyall` uses `https://contextyall.dev` instead of stopping.
 - **Changed:** `cyall status` with nothing set up checks that server. It still exits 4 when the server answers, but 6 when it can't be reached, and `--json` prints the server's state instead of an error.
-- A guide to linking code to entries: https://docs.contextyall.dev/links
+- A guide to linking code to entries: https://docs.contextyall.dev/cli/links
 
 ## [0.2.0] - 2026-12-31
 

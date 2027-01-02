@@ -1,10 +1,14 @@
 package main
 
 import (
+	"encoding/json"
+	"io/fs"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -36,7 +40,7 @@ func TestEveryCommandIsDocumented(t *testing.T) {
 		if c.Name() == "help" {
 			continue
 		}
-		md := read(t, filepath.Join(out, c.Name()+".md"))
+		md := read(t, filepath.Join(out, "cli", c.Name()+".md"))
 		if !strings.HasPrefix(md, "# cyall "+c.Name()+"\n") {
 			t.Errorf("%s.md isn't the page for cyall %s", c.Name(), c.Name())
 		}
@@ -55,24 +59,31 @@ func TestEveryCommandIsDocumented(t *testing.T) {
 // display hints left out.
 func TestMarkdownTwins(t *testing.T) {
 	out := build(t)
-	pages, _ := filepath.Glob(filepath.Join(out, "*.html"))
-	if len(pages) < 15 {
-		t.Fatalf("only %d pages", len(pages))
+	n := 0
+	err := filepath.WalkDir(out, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || filepath.Ext(p) != ".html" || d.Name() == "404.html" {
+			return err
+		}
+		n++
+		twin := strings.TrimSuffix(p, ".html") + ".md"
+		md := read(t, twin)
+		for _, mark := range []string{"<!--", "```bash big", "```endpoint", "{#"} {
+			if strings.Contains(md, mark) {
+				t.Errorf("%s still has site markup: %s", twin, mark)
+			}
+		}
+		if !strings.Contains(read(t, p), `href="`+filepath.Base(twin)+`"`) {
+			t.Errorf("%s doesn't link to its Markdown", p)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, p := range pages {
-		name := strings.TrimSuffix(filepath.Base(p), ".html")
-		if name == "404" {
-			continue
-		}
-		md := read(t, filepath.Join(out, name+".md"))
-		if strings.Contains(md, "<!--") || strings.Contains(md, "```bash big") {
-			t.Errorf("%s.md still has site markup", name)
-		}
-		if !strings.Contains(read(t, p), `href="`+name+`.md"`) {
-			t.Errorf("%s.html doesn't link to %s.md", name, name)
-		}
+	if n < 30 {
+		t.Fatalf("only %d pages", n)
 	}
-	if md := read(t, filepath.Join(out, "login.md")); !strings.Contains(md, "`--key-stdin`") {
+	if md := read(t, filepath.Join(out, "cli", "login.md")); !strings.Contains(md, "`--key-stdin`") {
 		t.Error("login.md is missing --key-stdin")
 	}
 }
@@ -88,6 +99,95 @@ func TestBrokenLinksFail(t *testing.T) {
 	}
 	if err := fixLinks(p, map[string]*page{"a": p, "b": b}); err == nil {
 		t.Fatal("a link to a missing section passed")
+	}
+}
+
+// Every link on every page, menus and search results included, leads to a page
+// and a section that exist, from whatever folder the page is in.
+func TestLinksWork(t *testing.T) {
+	out := build(t)
+	h := pagesHandler(out)
+	href := regexp.MustCompile(`(?:href|src)="([^":]+)"`)
+	get := func(addr string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", addr, nil))
+		return w
+	}
+	check := func(from, link string) {
+		base, _ := url.Parse("http://docs.test" + from)
+		to, err := base.Parse(link)
+		if err != nil {
+			t.Fatalf("%s: %v", from, err)
+		}
+		w := get(to.Path)
+		if w.Code != 200 {
+			t.Errorf("%s links to %s: %d", from, link, w.Code)
+		}
+		if to.Fragment != "" && !strings.Contains(w.Body.String(), `id="`+to.Fragment+`"`) {
+			t.Errorf("%s links to %s, a section that doesn't exist", from, link)
+		}
+	}
+	var index []searchEntry
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(out, "search.json"))), &index); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, e := range index {
+		check("/", e.Href)
+		addr, _, _ := strings.Cut("/"+e.Href, "#")
+		if seen[addr] {
+			continue
+		}
+		seen[addr] = true
+		for _, m := range href.FindAllStringSubmatch(get(addr).Body.String(), -1) {
+			check(addr, m[1])
+		}
+	}
+	if len(seen) < 30 {
+		t.Errorf("only %d pages in the search index", len(seen))
+	}
+}
+
+// The app redirects /usage/<page> to /api/<page>, and people have links to
+// these sections. Renaming one breaks them.
+func TestAPIAddressesStay(t *testing.T) {
+	out := build(t)
+	for name, ids := range map[string][]string{
+		"index":             {"first-request", "how-it-works", "endpoints", "conventions"},
+		"authentication":    {"sending-your-key", "kinds-and-permissions", "checking-a-key", "issuing-a-key", "revoking-a-key", "auth-errors"},
+		"entries/data":      {"text-and-json", "size-limit", "naming-keys", "suggested-layout"},
+		"entries/store":     {"create-or-replace", "the-response", "create-only"},
+		"entries/read":      {"raw-body", "with-metadata", "by-id", "link", "check-for-changes"},
+		"entries/list":      {"filter-by-prefix", "response", "pagination"},
+		"entries/edit":      {"replace-the-body", "if-match", "handling-412", "array-upsert"},
+		"entries/delete":    {"delete", "delete-if-unchanged", "clear-a-group"},
+		"reference/errors":  {"error-codes", "health-check"},
+		"reference/headers": {"request-headers", "response-headers"},
+		"reference/limits":  nil,
+	} {
+		html := read(t, filepath.Join(out, "api", filepath.FromSlash(name)+".html"))
+		for _, id := range ids {
+			if !strings.Contains(html, `id="`+id+`"`) {
+				t.Errorf("api/%s has no section %s", name, id)
+			}
+		}
+	}
+}
+
+// The switch marks the section you're in, and each section has its own menu.
+func TestSwitch(t *testing.T) {
+	out := build(t)
+	for file, want := range map[string]string{"cli/put.html": "cli", "api/entries/edit.html": "api", "index.html": "", "404.html": ""} {
+		html := read(t, filepath.Join(out, filepath.FromSlash(file)))
+		for _, dir := range []string{"cli", "api"} {
+			on := regexp.MustCompile(`/` + dir + `/" aria-current="true"`).MatchString(html)
+			if on != (dir == want) {
+				t.Errorf("%s: %s current is %v", file, dir, on)
+			}
+		}
+		if strings.Contains(html, `class="sidebar"`) != (want != "") {
+			t.Errorf("%s: wrong side menu", file)
+		}
 	}
 }
 
@@ -128,7 +228,7 @@ func TestBuildRefusesEmptyOut(t *testing.T) {
 
 func TestServeLikePages(t *testing.T) {
 	h := pagesHandler(build(t))
-	for path, want := range map[string]int{"/": 200, "/install": 200, "/install.md": 200, "/index.md": 200, "/nope": 404, "/../go.mod": 404} {
+	for path, want := range map[string]int{"/": 200, "/cli": 301, "/cli/": 200, "/cli/install": 200, "/cli/install.md": 200, "/api/entries/read": 200, "/api/entries": 404, "/index.md": 200, "/nope": 404, "/../go.mod": 404} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "/", nil)
 		r.URL.Path = path
@@ -142,7 +242,7 @@ func TestServeLikePages(t *testing.T) {
 // The safe-update script must stop when a read fails: an empty ETag makes
 // put unconditional in cyall 0.1.0.
 func TestUpdateScriptStopsOnFailedRead(t *testing.T) {
-	md := read(t, filepath.Join(build(t), "conflicts.md"))
+	md := read(t, filepath.Join(build(t), "cli", "conflicts.md"))
 	_, script, _ := strings.Cut(md, "## Update from a script")
 	_, script, _ = strings.Cut(script, "```bash\n")
 	script, _, _ = strings.Cut(script, "```")

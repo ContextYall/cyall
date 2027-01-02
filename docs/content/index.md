@@ -1,52 +1,31 @@
-# Your project's context, from the command line
+# ContextY'all docs
 
-`cyall` reads and writes entries in [ContextY'all](https://contextyall.dev): PR notes, roadmaps, test results, conversation summaries, or any other text or JSON. It's a single binary for macOS, Linux and Windows, and it works the same for people, scripts and agents.
+[ContextY'all](https://contextyall.dev) keeps your project's context, such as PR notes, roadmaps, test results and decisions, where people, scripts and agents can all read and write it. Use it from a terminal or over HTTP.
 
-## Install it and add your key
+## Command line
 
-Install `cyall` with [Homebrew](https://brew.sh), on macOS or Linux:
+`cyall` is a single binary for macOS, Linux and Windows.
 
-```bash big
+```bash
 brew install drewapicture/tap/cyall
 ```
 
-Then log in. `cyall` asks for your server and your API key, checks the key, and saves it in your system's credential store:
+- [Overview](cli/index.md)
+- [Install it](cli/install.md) another way
+- [Add your API key](cli/api-key.md)
+- [Link code to entries](cli/links.md)
+- [Use it in scripts and agents](cli/scripts.md)
 
-```console
-$ cyall login
-Server [https://contextyall.dev]: 
-API key (input hidden): 
-Logged in to https://contextyall.dev, project my-app (agent key, read and write).
-Saved profile my-app, now the current profile.
+## HTTP API
+
+Anything that can send an HTTPS request can use the API.
+
+```bash
+curl https://contextyall.dev/health
 ```
 
-Press Enter to accept the server, paste your key, and press Enter again. Nothing shows as you paste, so your key never lands on the screen or in your shell history. [Add your API key](api-key.md) covers where to get a key, password managers, and machines with no one at the keyboard.
-
-Not using Homebrew? There's an [install script](install.md#install-script), a [Windows download](install.md#windows) and [`go install`](install.md#from-source).
-
-## Store something and read it back
-
-Every entry has a key, such as `notes/hello`, and a body of text or JSON.
-
-```console
-$ cyall put notes/hello --value "Hello from cyall"
-Created notes/hello (v1)
-$ cyall get notes/hello
-Hello from cyall
-$ cyall ls notes/
-KEY          TYPE        SIZE  VERSION  UPDATED   ID
-notes/hello  text/plain  16 B  v1       just now  k3VbT9xQe7LmZ2Rd
-```
-
-The [`ID` column](ls.md#what-it-prints) needs `cyall` newer than 0.1.0.
-
-Use slashes to group entries, then list a group by its prefix. To change an entry in your own editor, run `cyall edit notes/hello`.
-
-## Where to go next
-
-- [Set up a repository](init.md): name its server and project, and tell agents how to read its tags.
-- [Profiles](profiles.md): use several projects or servers, and switch between them.
-- [Link code to entries](links.md): point agents from a tag in a comment or `AGENTS.md` to the context behind the code.
-- [Scripts and agents](scripts.md): JSON output, exit codes and CI.
-- [Avoid overwriting changes](conflicts.md): make sure two writers never lose each other's work.
-- [Commands](get.md): every command, with its flags and examples.
+- [Overview](api/index.md)
+- [Authentication](api/authentication.md)
+- [Store](api/entries/store.md) and [read](api/entries/read.md) entries
+- [Edit without overwriting others](api/entries/edit.md)
+- [Error codes](api/reference/errors.md)
