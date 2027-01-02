@@ -328,13 +328,13 @@ func TestInitEmptySetting(t *testing.T) {
 
 // The guide shows the text init writes.
 func TestGuideShowsAgentsBlock(t *testing.T) {
-	b, err := os.ReadFile("../../docs/content/links.md")
+	b, err := os.ReadFile("../../docs/content/cli/links.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := strings.TrimPrefix(strings.TrimSuffix(agentsBlock(DefaultHost, "my-app"), blockEnd+"\n"), blockStart+"\n")
 	if !strings.Contains(strings.ReplaceAll(string(b), "\r\n", "\n"), want) {
-		t.Errorf("docs/content/links.md doesn't have this text:\n%s", want)
+		t.Errorf("docs/content/cli/links.md doesn't have this text:\n%s", want)
 	}
 }
 
