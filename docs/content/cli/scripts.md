@@ -84,4 +84,4 @@ fi
 
 ## GitHub Actions
 
-To read entries in a workflow without installing `cyall`, use [cyall-actions](https://github.com/DrewAPicture/cyall-actions).
+To read entries in a workflow without installing `cyall`, use the [cyall actions](https://github.com/ContextYall/cyall/tree/main/actions#readme).
