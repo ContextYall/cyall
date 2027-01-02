@@ -1,5 +1,6 @@
 (function () {
-  var root = document.currentScript ? document.currentScript.dataset.root : '';
+  var data = document.currentScript ? document.currentScript.dataset : {};
+  var root = data.root || '';
   var COPY = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 
   // Run a copy, then say how it went on the button for a moment.
@@ -99,7 +100,8 @@
         score += s;
         return s > 0;
       });
-      return { e: e, i: i, score: all ? score + (e.t ? 0 : 2) : 0 };
+      // Both sets of docs have pages on the same things: prefer the one you're in.
+      return { e: e, i: i, score: all ? score + (e.t ? 0 : 2) + (e.s && e.s === data.section ? 2 : 0) : 0 };
     }).filter(function (r) { return r.score; })
       .sort(function (a, b) { return b.score - a.score || a.i - b.i; }).slice(0, 8);
   }
@@ -141,6 +143,11 @@
       a.tabIndex = -1;
       a.href = root + r.e.h;
       b.textContent = r.e.t ? r.e.p + ' › ' + r.e.t : r.e.p;
+      if (r.e.s) {
+        var tag = document.createElement('i');
+        tag.textContent = r.e.s;
+        b.prepend(tag);
+      }
       s.textContent = snippet(r.e.x, q);
       a.append(b, s);
       list.appendChild(a);

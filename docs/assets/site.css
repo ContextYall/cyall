@@ -1,5 +1,4 @@
-/* The palette and components follow the ContextY'all API reference, so the
-   two sites read as one family. */
+/* The ContextY'all palette, shared with the app. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -67,15 +66,25 @@ a:hover { text-decoration-thickness: 2px; }
   display: flex; align-items: center; gap: 1.25rem; padding: 0 1.5rem;
   background: var(--bg); border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 0.625rem; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.015em; white-space: nowrap; }
+.brand { flex: none; width: 14.25rem; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.015em; white-space: nowrap; }
+.brand span { font-weight: 400; color: var(--muted); }
+/* The switch between the sets of docs. The brand fills the side menu's width,
+   so the switch starts where the page does. */
+.switch { display: flex; flex: none; gap: 0.125rem; padding: 0.1875rem; background: var(--side); border: 1px solid var(--line); border-radius: 10px; }
+.switch a { display: flex; align-items: center; gap: 0.5rem; height: 1.875rem; padding: 0 0.75rem 0 0.3125rem; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 0.9375rem; font-weight: 600; }
+.switch a:hover { color: var(--ink); }
+.switch svg { width: 1.375rem; height: 1.375rem; }
+.switch a:not([aria-current]) .mark-bg { fill: var(--muted); }
+.switch a:not([aria-current]):hover .mark-bg { fill: var(--accent); }
+.switch a[aria-current] { color: var(--ink); background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.08); }
 .mark-bg { fill: var(--accent); }
 .mark-fg { stroke: var(--bg); }
 .top-links { display: flex; gap: 1.25rem; margin-left: auto; font-size: 0.9375rem; }
 .top-links a { color: var(--muted); text-decoration: none; }
 .top-links a:hover { color: var(--ink); text-decoration: underline; }
 
-/* Search. 9.725rem is what the bar puts before it: padding, brand and gap. */
-.search { position: relative; width: min(24rem, 40vw); margin-left: calc(17rem - 9.725rem); color: var(--muted); }
+/* Search */
+.search { position: relative; flex: 0 1 24rem; min-width: 0; color: var(--muted); }
 .search > svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; pointer-events: none; }
 .search input {
   width: 100%; height: 2.25rem; padding: 0 2.25rem; font: 0.9375rem var(--sans); color: var(--ink);
@@ -99,6 +108,7 @@ a:hover { text-decoration-thickness: 2px; }
 #results a[aria-selected="true"], #results a:hover { background: var(--accent-soft); }
 #results b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
 #results span { display: block; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#results i { margin-right: 0.5rem; padding: 0.0625rem 0.375rem; border: 1px solid var(--line); border-radius: 4px; font: 600 0.6875rem/1.4 var(--sans); color: var(--muted); background: var(--side); vertical-align: 0.0625rem; }
 #results p { margin: 0; padding: 0.625rem 0.75rem; font-size: 0.9375rem; color: var(--muted); }
 
 /* Page frame */
@@ -139,9 +149,18 @@ h1 { margin: 0; font-size: 2.125rem; line-height: 1.2; letter-spacing: -0.02em; 
 .copy-page:hover { border-color: var(--accent); background: var(--accent-soft); }
 .copy-page[data-state="done"] { color: var(--accent); border-color: var(--accent); }
 .page-head + p { margin-bottom: 1.75rem; font-size: 1.125rem; line-height: 1.6; color: var(--muted); }
-.home .page-head { display: block; }
-.home h1 { max-width: 15em; font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3rem); line-height: 1.1; letter-spacing: -0.03em; }
-.home .page-tools { margin-top: 0.875rem; }
+.front .page-head { display: block; }
+.front h1 { max-width: 15em; font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3rem); line-height: 1.1; letter-spacing: -0.03em; }
+.front .page-tools { margin-top: 0.875rem; }
+
+.bare .shell { grid-template-columns: minmax(0, 1fr); }
+.home article, .home .foot { max-width: 60rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1.25rem; margin-top: 2.25rem; }
+.card { padding: 1.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--side); }
+.card h2 { margin-top: 0; }
+.card .anchor { display: none; }
+.card > :last-child { margin-bottom: 0; }
+.card ul { padding-left: 1.125rem; }
 
 /* Text */
 h2, h3 { line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
@@ -180,6 +199,10 @@ pre ::selection { background: #3c6b52; color: #fff; }
 .usage { margin: 0 0 1.25rem; border: 1px solid var(--line); border-radius: 9px; background: var(--side); }
 .usage pre { padding: 0.75rem 1rem; color: var(--ink); font-size: 0.9375rem; font-weight: 600; scrollbar-color: var(--line) transparent; }
 
+.endpoint pre { font-weight: 400; font-size: 0.875rem; }
+.method { margin-right: 0.375rem; padding: 0.125rem 0.4375rem; border-radius: 5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); }
+.method-delete { color: var(--warn-ink); background: var(--warn-bg); }
+
 /* The install command */
 .big { position: relative; border: 0; background: var(--accent); }
 .big .code-head { position: absolute; right: 0.75rem; top: 50%; translate: 0 -50%; padding: 0; background: none; }
@@ -217,7 +240,10 @@ td:first-child { white-space: nowrap; }
 }
 @media (max-width: 56rem) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .sidebar, .top-links { display: none; }
+  .sidebar, .top-links, .topbar > .switch { display: none; }
+  .brand { width: auto; }
+  .menu .switch { margin: 0 0.625rem 1.25rem; }
+  .menu .switch a { flex: 1; justify-content: center; height: 2.5rem; }
   .topbar { gap: 0.75rem; padding: 0 1rem; }
   .search { flex: 1; width: auto; margin-left: 0; }
   .search kbd { display: none; }
@@ -227,7 +253,7 @@ td:first-child { white-space: nowrap; }
   .mobile-nav summary { display: flex; align-items: center; gap: 0.375rem; height: 2.25rem; padding: 0 0.75rem; cursor: pointer; list-style: none; border: 1px solid var(--line); border-radius: 8px; font-size: 0.875rem; font-weight: 600; }
   .mobile-nav summary::-webkit-details-marker { display: none; }
   .mobile-nav[open] summary { background: var(--accent-soft); color: var(--accent); border-color: var(--note-line); }
-  .mobile-nav nav { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100dvh - var(--top)); overflow-y: auto; padding: 1rem 0.5rem 1.5rem; background: var(--side); border-bottom: 1px solid var(--line); box-shadow: 0 16px 28px -14px rgb(0 0 0 / 0.3); }
+  .mobile-nav .menu { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100dvh - var(--top)); overflow-y: auto; padding: 1rem 0.5rem 1.5rem; background: var(--side); border-bottom: 1px solid var(--line); box-shadow: 0 16px 28px -14px rgb(0 0 0 / 0.3); }
   .mobile-nav .nav-group a { padding-block: 0.4375rem; }
   main { padding-top: 1.75rem; }
 }
@@ -239,6 +265,6 @@ td:first-child { white-space: nowrap; }
   .big .copy { padding: 0.625rem; }
   th, td { padding-inline: 0.75rem; }
 }
-@media (max-width: 22rem) { .brand svg { display: none; } }
+@media (max-width: 26rem) { .brand span { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 @media print { .topbar, .sidebar, .toc, .page-tools, .pager, .copy { display: none; } .shell { display: block; } }

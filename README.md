@@ -14,7 +14,7 @@ With [Homebrew](https://brew.sh), on macOS or Linux:
 brew install drewapicture/tap/cyall
 ```
 
-There's also an [install script, a Windows download and `go install`](https://docs.contextyall.dev/install).
+There's also an [install script, a Windows download and `go install`](https://docs.contextyall.dev/cli/install).
 
 ## Get started
 

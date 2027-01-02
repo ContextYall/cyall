@@ -1,8 +1,8 @@
 // Command docs builds the cyall reference site from the Markdown in content/.
 //
 // Each page is written twice: name.html, which GitHub Pages serves at /name,
-// and name.md, so adding .md to a page's address gives its Markdown. The home
-// page's is index.md.
+// and name.md, so adding .md to a page's address gives its Markdown. A folder's
+// first page is its index.html and index.md.
 //
 //	go run . -out _site        build once
 //	go run . -serve :8080      build, then serve it the way GitHub Pages does
@@ -39,12 +39,13 @@ func main() {
 	}
 }
 
-// pagesHandler serves dir as GitHub Pages does: /name finds name.html, and
-// anything missing gets 404.html.
+// pagesHandler serves dir as GitHub Pages does: /name finds name.html, a
+// folder without its slash redirects, and anything missing gets 404.html.
 func pagesHandler(dir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Clean against "/" first, so the path can't leave dir.
-		path := filepath.Join(dir, filepath.Clean("/"+r.URL.Path))
+		clean := filepath.Clean("/" + r.URL.Path)
+		path := filepath.Join(dir, clean)
 		if strings.HasSuffix(r.URL.Path, "/") {
 			path = filepath.Join(path, "index.html")
 		}
@@ -63,6 +64,10 @@ func pagesHandler(dir string) http.Handler {
 				_, _ = w.Write(body)
 				return
 			}
+		}
+		if _, err := os.Stat(filepath.Join(path, "index.html")); err == nil {
+			http.Redirect(w, r, filepath.ToSlash(clean)+"/", http.StatusMovedPermanently)
+			return
 		}
 		body, _ := os.ReadFile(filepath.Join(dir, "404.html"))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
