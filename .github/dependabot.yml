@@ -1,0 +1,39 @@
+# The dependabot-review-loop skill reviews and merges these PRs.
+version: 2
+updates:
+  # docs/ is its own module and builds against the root one, so a shared
+  # dependency has to move in both at once.
+  - package-ecosystem: gomod
+    directories:
+      - /
+      - /docs
+    schedule:
+      interval: weekly
+    cooldown:
+      # The loop merges nothing younger than this. Security updates don't wait.
+      default-days: 7
+    groups:
+      # These are 0.x and release often. A 0.x minor waits for the
+      # maintainer, so they'd hold up everything they were grouped with.
+      golang-x:
+        patterns:
+          - "golang.org/x/*"
+      # Majors stay in their own PRs.
+      go-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # The actions pinned by SHA in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"

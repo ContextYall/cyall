@@ -15,7 +15,8 @@ Agent-facing context for `cyall`: the command-line client for the ContextY'all `
 
 - **Run every PR into `main` through the review loop** (`.claude/skills/review-loop/SKILL.md`), including PRs you open yourself. Don't wait to be asked.
 - **Merge when it passes.** Once every step of the skill has passed (the step 1 checks, a clean `code-review` round on the final head, the `security-review` pass for security-sensitive PRs, bringing the head up to date with `main`, and green CI on that head), squash-merge the PR into `main` without asking. Stop and ask Drew instead for anything the skill lists under "Stop and ask Drew", or if GitHub refuses the merge.
-- Release PRs (a `release/x.y.z` branch in this repository, not a fork, that changes only `CHANGELOG.md`) skip the loop; see "Releasing". Any other PR goes through it, whatever its branch is called.
+- Release PRs (a `release/x.y.z` branch in this repository, not a fork, that changes only `CHANGELOG.md`) skip the loop; see "Releasing". Any other PR goes through it, whatever its branch is called, except Dependabot's.
+- **Dependabot PRs go through `dependabot-review-loop` instead** (`.claude/skills/dependabot-review-loop/SKILL.md`), which also checks open Dependabot alerts. It covers Go modules (in `/` and `docs/`) and GitHub Actions. It merges patch and minor updates (1.0 and later) and 0.x patches that pass its checks once they're 7 days old (security releases don't wait), and waits for Drew's OK on majors, 0.x minors and anything under `.github/workflows/`. Run it when Drew asks.
 
 ## Commands
 
