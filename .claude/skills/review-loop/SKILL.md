@@ -1,6 +1,6 @@
 ---
 name: review-loop
-description: Run a cyall PR through the review loop (this repo only). Each round uses the code-review skill, then fixes important findings, and rounds repeat until one comes back clean. Then merge. Use on every PR into main, and when asked to "run it through the review loop" or to review, fix and merge a cyall PR.
+description: Run a cyall PR through the review loop (this repo only). Each round uses the code-review skill, then fixes important findings, and rounds repeat until one comes back clean. Then merge. Use on every PR into main, and when asked to "run it through the review loop" or to review, fix and merge a cyall PR. Not for Dependabot PRs, which go through dependabot-review-loop.
 ---
 
 # The review loop
@@ -8,6 +8,8 @@ description: Run a cyall PR through the review loop (this repo only). Each round
 Adapted from the review loop in Drew's other projects. `AGENTS.md` makes this loop the default for every PR into `main`, so opening a PR, or Drew saying "run it through the review loop", also approves the merge at the end. Nothing else needs asking, except the items under "Stop and ask Drew".
 
 Release PRs (`release/x.y.z` branches in this repository, made by the `release` skill) are out of scope: they only add a CHANGELOG section, and merging one ships a release, so only merge one when Drew means to ship. A PR from a fork, or one that changes anything besides `CHANGELOG.md`, isn't a release PR whatever its branch is called: it goes through the loop, and the release workflow ignores fork branches.
+
+PRs opened by `dependabot[bot]` are out of scope too: use the `dependabot-review-loop` skill for them, even when Drew says "review loop", since its checks and merge rules differ.
 
 ## Steps
 
