@@ -7,7 +7,7 @@
 `cyall` is a single binary for macOS, Linux and Windows.
 
 ```bash
-brew install drewapicture/tap/cyall
+brew install contextyall/tap/cyall
 ```
 
 - [Overview](cli/index.md)

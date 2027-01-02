@@ -11,7 +11,7 @@ It runs on macOS, Linux and Windows as a single binary, works the same for peopl
 With [Homebrew](https://brew.sh), on macOS or Linux:
 
 ```bash
-brew install drewapicture/tap/cyall
+brew install contextyall/tap/cyall
 ```
 
 There's also an [install script, a Windows download and `go install`](https://docs.contextyall.dev/cli/install).

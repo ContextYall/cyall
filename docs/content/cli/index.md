@@ -7,7 +7,7 @@
 Install `cyall` with [Homebrew](https://brew.sh), on macOS or Linux:
 
 ```bash big
-brew install drewapicture/tap/cyall
+brew install contextyall/tap/cyall
 ```
 
 Then log in. `cyall` asks for your server and your API key, checks the key, and saves it in your system's credential store:
