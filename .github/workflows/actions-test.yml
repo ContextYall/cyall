@@ -1,11 +1,11 @@
-name: Test
+name: Actions tests
 
 # Two kinds of test, neither of which touches a live ContextY'all:
-#   script:      test/run.sh runs lib/ctx.sh against test/mock-server.mjs, on
+#   script:      actions/test/run.sh runs actions/lib/ctx.sh against its mock server, on
 #                Linux and macOS. Covers retries, errors and edge cases.
 #   integration: boots a real ContextY'all (pinned release) against a
 #                throwaway MySQL, seeds it through the admin API, and runs the
-#                get and list actions as a caller would, with uses: ./get.
+#                get and list actions as a caller would, with uses: ./actions/get.
 #
 # The ContextY'all repository is private. The integration job checks it out
 # with a read-only deploy key in the CONTEXTYALL_DEPLOY_KEY secret, which
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: actions-test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: test/run.sh
+      - run: actions/test/run.sh
 
   # Decides whether the integration job can run. Runs that can't receive
   # secrets skip it; any other run without the deploy key fails, so a missing
@@ -63,7 +63,7 @@ jobs:
             echo "::notice::Skipping the integration tests: this run doesn't get secrets, so it can't check out ContextY'all."
             echo "run=false" >>"$GITHUB_OUTPUT"
           else
-            echo "::error::The CONTEXTYALL_DEPLOY_KEY secret is missing, so the integration tests can't check out ContextY'all. See the comment at the top of test.yml."
+            echo "::error::The CONTEXTYALL_DEPLOY_KEY secret is missing, so the integration tests can't check out ContextY'all. See the comment at the top of actions-test.yml."
             exit 1
           fi
 
@@ -186,14 +186,14 @@ jobs:
       # --- get ---------------------------------------------------------------
 
       - id: get
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}
           key: roadmap
           on-error: fail
       - id: get-select
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}
@@ -202,7 +202,7 @@ jobs:
           select: .status
           on-error: fail
       - id: get-file
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}
@@ -210,33 +210,33 @@ jobs:
           to-file: ${{ runner.temp }}/ctx/big.txt
           on-error: fail
       - id: get-missing
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}
           key: nope
           on-error: fail
       - id: get-other
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_OTHER }}
           host: ${{ env.CTX_HOST }}
           project: demo
           key: roadmap
       - id: get-revoked
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_REVOKED }}
           host: ${{ env.CTX_HOST }}
           key: roadmap
       - id: get-write-only
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ${{ env.KEY_W }}
           host: ${{ env.CTX_HOST }}
           key: roadmap
       - id: get-skip
-        uses: ./get
+        uses: ./actions/get
         with:
           api-key: ""
           host: ${{ env.CTX_HOST }}
@@ -245,7 +245,7 @@ jobs:
       # --- list --------------------------------------------------------------
 
       - id: list
-        uses: ./list
+        uses: ./actions/list
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}
@@ -255,7 +255,7 @@ jobs:
           to-file: ${{ runner.temp }}/ctx/prs.json
           on-error: fail
       - id: list-page
-        uses: ./list
+        uses: ./actions/list
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}
@@ -263,7 +263,7 @@ jobs:
           limit: "2"
           on-error: fail
       - id: list-after
-        uses: ./list
+        uses: ./actions/list
         with:
           api-key: ${{ env.KEY_R }}
           host: ${{ env.CTX_HOST }}

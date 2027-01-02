@@ -34,6 +34,10 @@ cyall ls notes/
 
 `cyall help` and `cyall help <command>` work offline.
 
+## GitHub Actions
+
+To read entries in a workflow without installing `cyall`, use the `get` and `list` actions in [`actions/`](actions/README.md).
+
 ## Development
 
 ```bash

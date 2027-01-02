@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Agent-facing context for `cyall`: the command-line client for the ContextY'all `/v1` API, written in Go.
+Agent-facing context for `cyall`: the command-line client for the ContextY'all `/v1` API, written in Go, and the GitHub actions that read entries in CI, in `actions/`.
 
 ## Layout
 
@@ -10,6 +10,13 @@ Agent-facing context for `cyall`: the command-line client for the ContextY'all `
 - `internal/cli/`: the commands (cobra). `App` holds every outside dependency (stdio, TTY flags, HTTP client, editor), so tests run commands in-process.
 - `internal/fakeserver/`: an in-memory stand-in for the API that tests run against. Keep its status codes, error codes, ETags and pagination in step with the server.
 - `docs/`: the reference site, https://docs.contextyall.dev/. A separate Go module, so its Markdown library stays out of `cyall`. Pages are Markdown in `docs/content/`; `docs/build.go` holds the menu.
+- `actions/`: GitHub composite actions that read entries in a workflow. They're bash, and don't use the Go code or need `cyall` installed.
+  - `actions/get/action.yml`, `actions/list/action.yml`: each is one `run:` step that calls `actions/lib/ctx.sh` with its inputs passed as `CTX_*` environment variables.
+  - `actions/lib/ctx.sh`: all the logic (requests, retries, masking, error messages, outputs). A composite action can load a file near it through `$GITHUB_ACTION_PATH`, so a caller's pinned SHA always runs the matching script.
+  - `actions/test/run.sh` + `actions/test/mock-server.mjs`: script tests against a mock API.
+  - `actions/README.md`: the public docs for callers. Keep it in step with the actions' inputs and outputs. `actions/CHANGELOG.md` is the actions' own changelog.
+- `.github/workflows/actions-test.yml`: the actions' script tests on Linux and macOS, plus an integration job that boots a pinned ContextY'all release against a throwaway MySQL and runs the actions with `uses: ./actions/get`. ContextY'all's repo is private: the job checks it out with a read-only deploy key (the `CONTEXTYALL_DEPLOY_KEY` secret), skips runs that get no secrets (forks, Dependabot), and must never print the server's source, build output or logs, since this repo's logs are public.
+- `.github/workflows/actions-lint.yml`: actionlint (with shellcheck over every `run:` block) over every workflow, and shellcheck over the actions' scripts.
 
 ## Pull requests
 
@@ -23,6 +30,7 @@ Agent-facing context for `cyall`: the command-line client for the ContextY'all `
 - `go vet ./...` runs in CI on Linux, macOS and Windows, and `gofmt -l .` (must print nothing) on Linux.
 - `cd docs && go test ./...` checks the docs site; `go run . -serve :8080` there previews it. The root `go test ./...` doesn't cover it.
 - `go build -o cyall ./cmd/cyall` builds a local binary.
+- `actions/test/run.sh` runs the actions' script tests (needs bash, curl, jq and Node).
 
 ## Rules
 
@@ -33,6 +41,9 @@ Agent-facing context for `cyall`: the command-line client for the ContextY'all `
 - **Never print a full API key**, in output, errors or `--verbose` logs. Show `config.KeyPrefix` instead. Keys go only in the OS credential store or `CYALL_KEY`; there is no plain-text fallback, by design.
 - **No prompts without a terminal.** When stdin or stdout isn't a TTY, a command that would ask must fail with a message naming the flag that answers it.
 - Pin third-party GitHub Actions by full commit SHA with the version in a comment.
+- **Never write `${{ ... }}` inside a `run:` block**, in a workflow or an action, not even in a comment or an error message: GitHub substitutes it before the shell runs. Pass values in through `env:` and read them as shell variables.
+- **The actions never print a response body or the API key.** Entry bodies are untrusted text; they go to step outputs or files only.
+- **The actions' inputs and outputs are an interface.** Renaming or removing one, or changing a default's behaviour, is a breaking change for callers and needs a major version of the actions.
 - Never rebase or force-push. Update a branch from `main` with `git merge --no-ff origin/main`.
 
 ## Releasing
@@ -41,3 +52,4 @@ Agent-facing context for `cyall`: the command-line client for the ContextY'all `
 - Pushing a `vx.y.z` tag on `main` by hand runs the same workflow, with notes generated from the commits. Don't push one unless the maintainer asks.
 - `install.sh` relies on the archive names (`cyall_<version>_<os>_<arch>.tar.gz`) and `checksums.txt`; change them together.
 - Run `goreleaser check` after editing `.goreleaser.yaml`; CI runs it too, plus `shellcheck install.sh`.
+- The actions have their own version line, tagged `actions/vX.Y.Z`, with `1.0.0` released from their earlier repository. Releasing them from this repository isn't set up yet: don't tag or release the actions by hand, and a `release/x.y.z` PR releases the command line only.

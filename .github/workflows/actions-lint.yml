@@ -1,6 +1,6 @@
-name: Lint
+name: Actions lint
 
-# Checks the workflows and actions: actionlint (with shellcheck over every
+# Checks every workflow and the actions in actions/: actionlint (with shellcheck over every
 # run: block) and shellcheck over the bash scripts.
 
 on:
@@ -30,4 +30,4 @@ jobs:
         run: actionlint -color -shellcheck "$(command -v shellcheck)"
 
       - name: Run shellcheck
-        run: shellcheck lib/ctx.sh test/run.sh
+        run: shellcheck actions/lib/ctx.sh actions/test/run.sh

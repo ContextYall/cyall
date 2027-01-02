@@ -17,7 +17,8 @@ Release PRs (`release/x.y.z` branches in this repository, made by the `release` 
    - `GOOS=windows go vet ./...` and `GOOS=darwin go vet ./...` when the change touches files with build tags or OS-specific code (`internal/config/owner_*.go`, paths, terminals, the credential store).
    - `goreleaser check` if `.goreleaser.yaml` changed, and `goreleaser release --snapshot --clean` if the build, archive or cask settings changed. Delete `dist/` afterwards.
    - `shellcheck install.sh` if it changed. Test it against the snapshot's archives by swapping `fetch` for a local copy: a latest install, a pinned `CYALL_VERSION`, a tampered checksum (must refuse) and a cut-off download (`head -c 1500 install.sh | sh` must run nothing).
-   - `actionlint` (with shellcheck) if anything under `.github/workflows/` changed.
+   - `actionlint` (with shellcheck) if anything under `.github/workflows/` or an `action.yml` changed.
+   - `actions/test/run.sh` and `shellcheck actions/lib/ctx.sh actions/test/run.sh` if anything under `actions/` changed.
    - If a command's behaviour changed, build it (`go build -o /tmp/cyall ./cmd/cyall`) and run it against a local ContextY'all server with a disposable database, or say why you couldn't. The fake server in `internal/fakeserver/` is not a substitute for one real run.
    - Say which checks couldn't run instead of skipping silently.
 2. **Each round runs in a subagent.** Give it the PR number, the branch, what the PR does and these rules. It runs `git fetch origin main` and then the `code-review` skill at level `high` on the diff against `origin/main` (`git diff origin/main...HEAD`), never a possibly stale local `main`.

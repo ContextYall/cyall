@@ -1,4 +1,4 @@
-# cyall-actions
+# cyall actions
 
 GitHub composite actions that read entries from a [ContextY'all](https://contextyall.dev) project in your workflows: fetch a project's roadmap into a job that runs an agent, check a flag before a deploy, or list recent entries into a job summary.
 
@@ -8,6 +8,8 @@ GitHub composite actions that read entries from a [ContextY'all](https://context
 | [`list`](#list) | Lists entries, optionally under a key prefix. |
 
 Both only read. Write support (`put`, `delete`) may come later: [issue #1](https://github.com/DrewAPicture/cyall-actions/issues/1).
+
+The actions live in the `actions/` folder of [ContextYall/cyall](https://github.com/ContextYall/cyall), next to the `cyall` command line. They don't need `cyall` installed.
 
 ## Before you start
 
@@ -26,14 +28,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: roadmap
-        uses: DrewAPicture/cyall-actions/get@<full commit SHA> # X.Y.Z
+        uses: ContextYall/cyall/actions/get@<full commit SHA> # actions/vX.Y.Z
         with:
           api-key: ${{ secrets.CONTEXTYALL_READ_KEY }}
           key: roadmap
           to-file: .contextyall/roadmap.md
 
       - id: prs
-        uses: DrewAPicture/cyall-actions/list@<full commit SHA> # X.Y.Z
+        uses: ContextYall/cyall/actions/list@<full commit SHA> # actions/vX.Y.Z
         with:
           api-key: ${{ secrets.CONTEXTYALL_READ_KEY }}
           prefix: prs/
@@ -86,7 +88,7 @@ Reads one entry.
 
 ```yaml
 - id: flag
-  uses: DrewAPicture/cyall-actions/get@<full commit SHA> # X.Y.Z
+  uses: ContextYall/cyall/actions/get@<full commit SHA> # actions/vX.Y.Z
   with:
     api-key: ${{ secrets.CONTEXTYALL_READ_KEY }}
     key: flags/deploys
@@ -127,8 +129,10 @@ Lists entries, sorted by key. Each entry's metadata is `key`, `contentType`, `ve
 
 ## Versioning
 
-Releases are exact semver tags with no `v` prefix (`1.0.0`, `1.1.0`, ...). There is no moving major tag. Pin each action to the **full commit SHA** of a release tag, with the tag in a comment, as in the examples. A pinned SHA can't change under you, and Dependabot's `github-actions` updates can propose new releases. Each release's changes are in [CHANGELOG.md](CHANGELOG.md) and its GitHub release notes.
+The actions have their own version line, separate from the `cyall` command line's. Releases are tagged `actions/vX.Y.Z` (`actions/v1.1.0`, ...). There is no moving major tag. Pin each action to the **full commit SHA** of a release tag, with the tag in a comment, as in the examples. A pinned SHA can't change under you. Each release's changes are in [CHANGELOG.md](CHANGELOG.md) and its GitHub release notes.
+
+The first release from this repository is `actions/v1.1.0`. Until it's out, `1.0.0` is the release to pin, at its earlier address: `DrewAPicture/cyall-actions/get@645365c3762b32a8cc19a3d8bdcf0e757907ffa5 # 1.0.0`, and the same for `list`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../LICENSE)
